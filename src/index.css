@@ -1,0 +1,2258 @@
+/* ============================================================
+   Happy Days — menukaart styling
+   --u : responsieve basiseenheid per layout (vw/vh gebaseerd)
+   --ts: tekst-vermenigvuldiger vanuit config/instellingen
+   ============================================================ */
+
+* { box-sizing: border-box; }
+
+:root {
+  --ts: 1;
+  --u: 12px;
+  --neon: #c6ff54;
+  --neon-dim: rgba(198, 255, 84, 0.28);
+  --ink: #f3f6ea;
+  --red: #f2272e;
+  --org: #f7a51b;
+  --grn: #43e055;
+  /* afgerond neon-frame rond de hele kaart: --frame-inset is de afstand
+     tot de échte schermrand (40 px), --frame-radius de ronding */
+  --frame-inset: 40px;
+  --frame-radius: 36px;
+}
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: #030603;
+  color: var(--ink);
+  font-family: var(--font, 'Poppins'), ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  z-index: 0;
+  filter: saturate(1.1) contrast(1.08);
+}
+
+/* Liquid-GL-modus (LiquidGlass.jsx): de panelen zijn WebGL-lensplaten
+   (tint + bevel + specular). CSS tekent hier alleen het neon-frame — de
+   glass-laag zelf leeft onafhankelijk (canvas z 1), de tekst in .board
+   (z 2) blijft er boven. Alleen op de liggende layouts (poster/bord): op
+   portret draait de lens niet (scrollt) en tekent MenuFX de platen. */
+.liquid-glass.fx-poster .sec,
+.liquid-glass.fx-board .sec {
+  position: relative;
+  z-index: 2;
+  border: 2px solid rgba(126, 232, 70, 0.75);
+  border-radius: 20px;
+  box-shadow:
+    0 0 16px rgba(126, 232, 70, 0.28),
+    inset 0 0 14px rgba(126, 232, 70, 0.10);
+}
+/* liquidGL zet inline `pointer-events: none` op elk paneel dat het glass-ifyt
+   (lens-el.style.pointerEvents, geen draggable → none). Dat maakt de
+   productregels erin klik-dood. Het glas zelf is een aparte canvas met eigen
+   pointer-events:none, dus de panelen mogen gewoon weer events aannemen.
+   !important omdat het een inline style is. */
+.liquid-glass .board .sec {
+  pointer-events: auto !important;
+}
+
+/* ---------- wolkenlaag (WebGL) ---------- */
+
+.clouds-canvas {
+  position: fixed;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: screen;
+}
+/* strook onderaan de achtergrond */
+.clouds-canvas.band {
+  bottom: 0;
+  height: 46vh;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 42%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 0%, #000 42%, transparent 100%);
+}
+/* volledige achtergrond */
+.clouds-canvas.full {
+  top: 0;
+  bottom: 0;
+  height: 100vh;
+  opacity: 0.72;
+}
+
+/* ---------- kerst-laag (slingers + lampjes) ---------- */
+
+.xmas-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  pointer-events: none;
+  z-index: 2;
+  mix-blend-mode: screen;
+}
+
+/* Kerstthema: de kaarten krijgen een donkerder vloer zodat de lampjes
+   buiten de rand blijven en de strain-kleurtjes (groen/oranje/rood) en
+   prijzen niet wegvallen tegen de verlichting. */
+.theme-xmas .board .sec {
+  background: rgba(2, 6, 2, 0.55);
+  border-radius: calc(var(--u) * 0.8);
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 0.4);
+  box-shadow: inset 0 0 calc(var(--u) * 4) rgba(0, 0, 0, 0.55);
+}
+/* de kleurstipjes extra laten knallen in kerstmodus */
+.theme-xmas .dot {
+  width: calc(var(--u) * 0.72);
+  height: calc(var(--u) * 0.72);
+  box-shadow:
+    0 0 0 1.5px rgba(0, 0, 0, 0.7),
+    0 0 calc(var(--u) * 0.5) currentColor,
+    0 0 calc(var(--u) * 1.1) rgba(255, 255, 255, 0.12);
+}
+/* legenda-pillen: volle kleur, witte rand eromheen */
+.theme-xmas .lp {
+  box-shadow:
+    0 0 0 1.5px rgba(0, 0, 0, 0.45),
+    0 0 8px currentColor,
+    0 0 16px rgba(255, 255, 255, 0.10);
+  font-weight: 800;
+}
+/* sectiekoppen: warme gouden rand in kerstmodus */
+.theme-xmas .pill {
+  border-color: rgba(255, 224, 140, 0.92);
+  background: rgba(24, 6, 6, 0.72);
+  box-shadow:
+    0 0 3px rgba(255, 220, 130, 0.55),
+    0 0 calc(var(--u) * 1.4) rgba(255, 190, 60, 0.22);
+}
+
+/* kleur-aanpasser (Sidebar): hue-rotatie + verzadiging over het menu zelf.
+   Bewust niet op .app — dat zou ook de editor-panels en de vaste lagen raken
+   (filter maakt een containing block voor fixed children).
+   Staat de aanpasser op nul (standaard), dan zetten we géén filter: een filter
+   maakt van elk blok een aparte compositielaag met een offscreen-pass, en dat
+   kost op een tv/tablet merkbaar frames zonder dat je er iets van ziet. */
+.hdr,
+.board,
+.ftr {
+  filter: var(--hue-filter, none);
+}
+html[data-hue='on'] .hdr,
+html[data-hue='on'] .board,
+html[data-hue='on'] .ftr {
+  filter: hue-rotate(var(--hue, 0deg)) saturate(var(--sat, 1));
+}
+
+/* ---------- korrelovezlag (8%) ---------- */
+
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 120;          /* over alles (ook het instellingenpaneel) */
+  pointer-events: none;
+  opacity: 0.08;
+  overflow: hidden;
+}
+.grain::before {
+  content: '';
+  position: absolute;
+  inset: -100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  /* korrel loopt traag door (composited, geen repaints) */
+  animation: grainshift 1.4s steps(4, end) infinite;
+}
+@keyframes grainshift {
+  0%     { transform: translate3d(0, 0, 0); }
+  25%    { transform: translate3d(-40px, 28px, 0); }
+  50%    { transform: translate3d(32px, -44px, 0); }
+  75%    { transform: translate3d(-26px, -32px, 0); }
+  100%   { transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo canvas,
+  .app::before,
+  .app::after { animation: none; }
+  .grain::before { animation: none; }
+  .jp { animation: none; opacity: 0; }
+  .jtip { animation: none; }
+}
+
+/* ---------- app shell ---------- */
+
+.app {
+  /* Afgerond frame op --frame-inset (40 px) van de schermrand: de hele kaart
+     leeft binnen dit venster en de frame-rand ís de visuele schermrand.
+     position: fixed + inset houdt exact 40 px marge over (de rook/neon-
+     achtergrond blijft daar zichtbaar), de radius maakt de hoeken rond.
+     overflow hidden zorgt dat de inhoud (ook de WebGL-lagen binnen .app)
+     netjes binnen de ronde hoeken blijft. */
+  position: fixed;
+  inset: var(--frame-inset);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 2px solid rgba(198, 255, 84, 0.40);
+  border-radius: var(--frame-radius);
+  background: rgba(2, 6, 2, 0.35);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 0 calc(var(--u) * 2.8) rgba(198, 255, 84, 0.15),
+    inset 0 0 calc(var(--u) * 5) rgba(0, 0, 0, 0.5);
+  padding: calc(var(--u) * 1.4) calc(var(--u) * 1.7) calc(var(--u) * 1.1);
+  padding-top: max(calc(var(--u) * 1.4), env(safe-area-inset-top));
+  padding-left: max(calc(var(--u) * 1.7), env(safe-area-inset-left));
+  padding-right: max(calc(var(--u) * 1.7), env(safe-area-inset-right));
+  padding-bottom: max(calc(var(--u) * 1.1), env(safe-area-inset-bottom));
+}
+
+/* Smal/kort scherm: 40 px marge knijpt de inhoud te ver samen — kleinere
+   marge en ronding, de tv houdt gewoon de volle 40 px. */
+@media (max-width: 900px), (max-height: 620px) {
+  :root {
+    --frame-inset: 18px;
+    --frame-radius: 22px;
+  }
+}
+
+.app.orient-port,
+.app.fx-portrait {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* basiseenheid per layout */
+/* WebGL-kaartlaag: glasplaten + neon-frames achter de tekst, boven de rook */
+.fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  display: block;
+}
+
+/* type --u als lengte, zodat calc(var(--u) * N) geldig is
+   (custom properties zijn anders untyped → vermenigvuldiging faalt) */
+@property --u {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 8px;
+}
+
+.fx-poster   { --u: max(min(0.95vw, 1.45vh), 8px); }
+.fx-board    { --u: max(min(1.30vw, 1.70vh), 12px); }
+.fx-portrait { --u: max(min(2.20vw, 1.30vh), 10.5px); }
+
+/* ---------- header-layout "centered" (drankenkaart) ----------
+   Logo in het midden, QR rechts, footer gestapeld links.
+   De plaatsing gebeurt op CLASSES (niet op :nth-child) zodat de volgorde in
+   de DOM niet uitmaakt en de gewone header-regels hierboven niet in conflict
+   komen. */
+.hdr.hdr-centered {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: auto;
+}
+.hdr.hdr-centered > .logo    { grid-column: 2; grid-row: 1; justify-self: center; }
+.hdr.hdr-centered > .qr-wrap { grid-column: 3; grid-row: 1; justify-self: end; }
+.hdr.hdr-centered > .ftr     { grid-column: 1; grid-row: 1; justify-self: start; align-self: center; }
+
+/* portret / smal: logo boven, footer links en QR rechts eronder */
+.app.orient-port .hdr.hdr-centered {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+}
+.app.orient-port .hdr.hdr-centered > .logo {
+  grid-column: 1 / -1; grid-row: 1; justify-self: center;
+}
+.app.orient-port .hdr.hdr-centered > .ftr {
+  grid-column: 1; grid-row: 2; justify-self: start;
+}
+.app.orient-port .hdr.hdr-centered > .qr-wrap {
+  grid-column: 2; grid-row: 2; justify-self: end;
+}
+
+@media (max-width: 760px) {
+  .hdr.hdr-centered,
+  .app.orient-port .hdr.hdr-centered {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+  }
+  .hdr.hdr-centered > .logo,
+  .app.orient-port .hdr.hdr-centered > .logo {
+    grid-column: 1; grid-row: 1; justify-self: center;
+  }
+  .hdr.hdr-centered > .ftr,
+  .app.orient-port .hdr.hdr-centered > .ftr {
+    grid-column: 1; grid-row: 2; justify-self: center;
+  }
+  .hdr.hdr-centered > .qr-wrap,
+  .app.orient-port .hdr.hdr-centered > .qr-wrap {
+    grid-column: 1; grid-row: 3; justify-self: center;
+  }
+}
+
+.ftr.ftr-stacked {
+  flex: none;
+  width: auto;
+  margin-top: 0;
+}
+.ftr.ftr-stacked .ftr-in {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: calc(var(--u) * 0.5);
+  padding: calc(var(--u) * 0.45) calc(var(--u) * 0.8);
+}
+.ftr.ftr-stacked .fseg {
+  flex-direction: row;
+  align-items: center;
+  gap: calc(var(--u) * 0.5);
+}
+.ftr.ftr-stacked .ftx .l1 { font-size: calc(var(--u) * 0.85 * var(--ftr-ts, 1)); }
+.ftr.ftr-stacked .ftx .l2 { font-size: calc(var(--u) * 0.78 * var(--ftr-ts, 1)); }
+
+/* Vaste driedeling: logo links, QR in het midden, legenda rechts.
+   Grid (geen flex) zodat de QR altijd exact midden in de header staat en de
+   twee buitenste kolommen evenveel ruimte krijgen, ongeacht hoe breed de
+   legenda is. minmax(0, 1fr) is belangrijk: zonder die 0 als minimum kan een
+   track niet krimpen en duwt de inhoud de header uit beeld. */
+.hdr {
+  display: grid;
+  /* flex: none — de header mag NOOIT verticaal ingeknepen worden door het
+     board. Kon dat eerst, dan kreeg de header een te klein flexbox-vlak en
+     liep de kaart (z-index 2, later in de DOM) over het krimpende logo en
+     de legenda heen. */
+  flex: 0 0 auto;
+  /* Symmetrische banen: logo links, QR exact in het midden, legenda rechts.
+     minmax(0, …) is nodig: zonder die 0 kan een baan niet krimpen en duwt
+     de inhoud de header uit beeld. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(6px, calc(var(--u) * 0.9), 18px);
+  row-gap: calc(var(--u) * 0.6);
+  min-width: 0;
+  min-height: 0;
+}
+.hdr > .logo    { grid-column: 1; grid-row: 1; justify-self: start; }
+.hdr > .qr-wrap { grid-column: 2; grid-row: 1; justify-self: center; }
+.hdr > .legend  { grid-column: 3; grid-row: 1; justify-self: end; }
+
+/* Het logo is ongeveer even groot als de legenda-blok rechts: dezelfde
+   visuele zwaarte, geen dominante band. Canvasverhouding 390 × 260 = 1.5,
+   dus breedte = 1.5 × hoogte (≈ 41vh breed = ≈ 27vh hoog; de vw-term vangt
+   smalle schermen af). */
+.hdr .logo {
+  width: min(100%, 41vh, 30vw);
+  max-width: 100%;
+}
+/* QR iets compacter in de kop: dat geeft de logo-baan de ruimte om te
+   groeien zonder dat de QR verschuift (de baan blijft gecentreerd) */
+.hdr .qr-wrap { max-width: 100%; }
+.hdr .qr-slot {
+  width: min(calc(var(--u) * 8 * var(--qr-scale, 1)), 16vw);
+  max-width: 100%;
+  /* hoogte volgt uit aspect-ratio + breedte: één maat, geen tweede plafond
+     dat de slider zou tegenwerken */
+  height: auto;
+}
+.hdr .legend {
+  /* legenda een tikje lager dan het logo/QR-midden, zodat het blok niet
+     tegen de bovenrand van de header plakt */
+  margin-top: calc(var(--u) * 1.6);
+  width: min(calc(var(--u) * 34), 32vw);
+  max-width: 100%;
+  max-height: 28vh;
+  overflow: hidden;
+}
+.hdr .legend .lg-tx {
+  /* iets compacter zodat de drie omschrijvingen binnen het hoogteplafond
+     passen in plaats van door te lopen */
+  font-size: calc(var(--u) * 0.86 * var(--ts));
+  line-height: 1.22;
+}
+.hdr .legend .lp { font-size: calc(var(--u) * 1.04 * var(--ts)); }
+
+/* Staand / smal scherm: drie kolommen passen niet meer naast elkaar
+   (logo + QR + legendatekst is breder dan het scherm). Dan logo boven en
+   QR + legenda eronder naast elkaar. */
+.app.orient-port .hdr {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  justify-items: center;
+}
+.app.orient-port .hdr > .logo {
+  grid-column: 1 / -1; grid-row: 1; justify-self: center;
+}
+.app.orient-port .hdr > .qr-wrap {
+  grid-column: 2; grid-row: 2; justify-self: end;
+}
+.app.orient-port .hdr > .legend {
+  grid-column: 1; grid-row: 2; justify-self: start;
+  width: 100%;
+}
+
+/* Onder de ~760px past zelfs dat niet meer: alles onder elkaar. */
+@media (max-width: 760px) {
+  .hdr,
+  .app.orient-port .hdr {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    justify-items: center;
+    row-gap: calc(var(--u) * 0.8);
+  }
+  .hdr > .logo,
+  .app.orient-port .hdr > .logo {
+    grid-column: 1; grid-row: 1; justify-self: center;
+  }
+  .hdr > .qr-wrap,
+  .app.orient-port .hdr > .qr-wrap {
+    grid-column: 1; grid-row: 2; justify-self: center;
+  }
+  .hdr > .legend,
+  .app.orient-port .hdr > .legend {
+    grid-column: 1; grid-row: 3; justify-self: center;
+    width: 100%; max-width: 100%;
+  }
+}
+
+.logo {
+  width: calc(var(--u) * 36);
+  max-width: 92vw;
+  flex: none;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  position: relative;
+}
+.logo canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  /* 3-laags neon-gloed: van scherpe buis tot brede halo (ietwat gedempt) */
+  filter:
+    drop-shadow(0 0 1px rgba(240, 255, 190, 0.85))
+    drop-shadow(0 0 6px rgba(190, 255, 90, 0.55))
+    drop-shadow(0 0 18px rgba(110, 240, 30, 0.30));
+  /* neon-buis flikkert licht en laat soms korte tijd helemaal uit */
+  animation: neonTubeFlicker 9.5s linear infinite;
+}
+
+/* ---------- kerstversiering op het logo ---------- */
+
+/* vilten muts, schuin op de linkerbovenhoek — puur CSS, schaalt mee */
+.xmas-hat {
+  position: absolute;
+  left: 4%;
+  top: 1%;
+  width: 28%;
+  height: 32%;
+  pointer-events: none;
+  transform: rotate(-16deg);
+  z-index: 2;
+}
+.xmas-hat-cone {
+  position: absolute;
+  left: 18%;
+  bottom: 0;
+  width: 64%;
+  height: 100%;
+  background: linear-gradient(105deg, #e8202b 0%, #b8111c 62%, #8d0d16 100%);
+  clip-path: polygon(48% 0%, 100% 100%, 0% 100%);
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+}
+.xmas-hat-brim {
+  position: absolute;
+  left: 0;
+  bottom: -6%;
+  width: 100%;
+  height: 26%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff 0%, #e6ece2 55%, #c9d4c4 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.xmas-hat-pom {
+  position: absolute;
+  left: 40%;
+  top: -18%;
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff 0%, #eef3ea 48%, #cfd9c9 100%);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.55), 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* sterretjes rond het logo (knipperen zacht) */
+.xmas-star {
+  position: absolute;
+  pointer-events: none;
+  color: #ffe9a3;
+  text-shadow: 0 0 6px rgba(255, 220, 120, 0.9), 0 0 14px rgba(255, 190, 60, 0.55);
+  font-size: calc(var(--u) * 1.5);
+  animation: xmasTwinkle 2.8s ease-in-out infinite;
+  z-index: 2;
+}
+.xmas-star.s1 { right: 2%; top: 6%; animation-delay: 0s; }
+.xmas-star.s2 { right: 12%; bottom: 16%; font-size: calc(var(--u) * 1.1); animation-delay: 0.9s; }
+.xmas-star.s3 { left: 0%; bottom: 26%; font-size: calc(var(--u) * 1.25); animation-delay: 1.7s; }
+
+@keyframes xmasTwinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.85) rotate(0deg); }
+  50%      { opacity: 1;    transform: scale(1.15) rotate(12deg); }
+}
+
+/* in kerstmodus mag het logo iets rustiger flikkeren: de muts blijft staan */
+.logo-xmas canvas { animation-duration: 14s; }
+
+@keyframes neonTubeFlicker {
+  0%, 2%, 4%, 7%, 18%, 44%, 46%, 72%, 75%, 100% { opacity: 1; }
+  3%       { opacity: 0.90; }
+  5%       { opacity: 0.97; }
+  6%       { opacity: 0.84; }
+  /* uitflikkeren: korte black-out met stotter-herstart */
+  30%      { opacity: 0; }
+  31%      { opacity: 0.72; }
+  32%      { opacity: 0; }
+  33.5%    { opacity: 1; }
+  45%      { opacity: 0.76; }
+  73%      { opacity: 0.91; }
+  74%      { opacity: 0.80; }
+}
+
+.splash {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 5;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+.splash .logo { width: min(46vw, 300px); cursor: wait; }
+@keyframes pulse { 50% { opacity: 0.55; } }
+
+/* ---------- legenda ---------- */
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px; /* pure-joints-blok sluit direct aan op de labels */
+  width: min(46%, calc(var(--u) * 38));
+  flex: none;
+  align-self: flex-start;
+  /* geen height/overflow: de legenda is zo hoog als zijn eigen inhoud */
+}
+.app.orient-port .legend { width: 100%; max-width: calc(var(--u) * 22); }
+/* staand: de QR staat naast de legenda en niet meer in een smalle middenkolom,
+   dus de 16vw-grens van de liggende kop hoeft daar niet zo krap te zijn */
+.app.orient-port .hdr .qr-slot { width: min(calc(var(--u) * 8 * var(--qr-scale, 1)), 26vw); }
+
+/* QR-code slot voor een review (tussen logo en legenda) */
+.qr-wrap {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.4);
+  align-self: center;
+  /* --qr-scale komt per apparaat uit de instellingen (Sidebar) */
+  --qr-scale: 1;
+}
+/* titel boven de code + de tekst eronder: één stijl (menu.json → qrTitle en
+   illustrations.qrText). Bewust GEEN text-transform: de eigenaar schrijft de
+   tekst zoals hij moet staan ("REVIEW us", "SHARE YOUR EXPERIENCE"). */
+.qr-title,
+.qr-label {
+  font-size: calc(var(--u) * 1.05 * var(--ts));
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-align: center;
+  color: var(--neon);
+  text-shadow: 0 0 calc(var(--u) * 0.9) rgba(198, 255, 84, 0.45);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qr-slot {
+  flex: none;
+  /* de maat schaalt mee met de QR-slider; de vw-bovengrens houdt hem
+     binnen de middelste headerkolom, ook op een smal scherm */
+  width: min(calc(var(--u) * 11 * var(--qr-scale, 1)), 30vw);
+  height: auto;
+  aspect-ratio: 1;
+  max-width: 100%;
+  display: grid;
+  place-items: center;
+  border: calc(var(--u) * 0.12) dashed rgba(198, 255, 84, 0.45);
+  border-radius: calc(var(--u) * 0.9);
+  background: rgba(1, 3, 1, 0.6);
+  overflow: hidden;
+}
+.qr-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.qr-ph {
+  font-size: calc(var(--u) * 0.85 * var(--ts));
+  font-weight: 700;
+  color: #7f9070;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* .qr-label erft de stijl van .qr-title hierboven (zelfde blok) — geen
+   eigen font-regels meer, anders wijkt de ondertitel af. */
+
+.lg-row {
+  display: grid;
+  /* vaste labelkolom: alle drie de labels even breed,
+     zodat de beschrijvingen netjes op één lijn beginnen */
+  grid-template-columns: calc(var(--u) * 6.2 * var(--ts)) 1fr;
+  gap: calc(var(--u) * 0.9);
+  align-items: start;
+}
+
+/* de rijen zitten in een wrapper-div: die krijgt zelf de 15px,
+   anders staan de labels direct op elkaar.
+   Géén flex:1 — anders rekt de legenda de rijen uit tot logo-hoogte en
+   komt het "only pure joints"-blokje veel te ver onder de Hybrid te staan. */
+.lg-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px; /* strak bij elkaar: de drie labels vormen één blok */
+  flex: none;
+  justify-content: flex-start;
+}
+.pure { margin-top: 0; } /* afstand komt al uit de gap van .legend */
+
+.lp {
+  width: 100%;
+  text-align: center;
+  border-radius: 999px;
+  padding: calc(var(--u) * 0.16) calc(var(--u) * 0.3);
+  font-weight: 700;
+  font-size: calc(var(--u) * 1.16 * var(--ts));
+  white-space: nowrap;
+}
+.lp-grn { background: #22e03a; color: #04170a; }
+.lp-red { background: #f5232b; color: #ffffff; }
+.lp-org { background: #ffa61f; color: #231303; }
+
+.lg-tx {
+  font-size: calc(var(--u) * 0.96 * var(--ts));
+  font-weight: 600;
+  line-height: 1.28;
+  color: #eef3e6;
+}
+
+.pure {
+  background: #010301;
+  border: calc(var(--u) * 0.11) solid #f2f6ec;
+  border-radius: calc(var(--u) * 1.1);
+  padding: calc(var(--u) * 0.62) calc(var(--u) * 1);
+  text-align: center;
+  font-weight: 600;
+  font-size: calc(var(--u) * 0.92 * var(--ts));
+  line-height: 1.32;
+  box-shadow:
+    0 0 calc(var(--u) * 1.6) rgba(198, 255, 84, 0.14),
+    inset 0 0 calc(var(--u) * 3) rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- menu-board ---------- */
+
+.board {
+  flex: 1;
+  min-height: 0;
+  margin-top: calc(var(--u) * 1.2);
+  position: relative; /* verankerpositie voor de illustratie (onder PRE-ROLLED) */
+}
+/* drankenkaart: inhoud direct onder de header (op hoogte van het logo) */
+.board.board-drinks {
+  margin-top: 0;
+}
+
+.bcol {
+  /* flex-basis 0 (niet een percentage!): de kolommen verdelen de
+     beschikbare ruimte ná de marges/padding van .bcol + .bcol. Met
+     33.333% per kolom kwam er ~90px bij en liep de rechterkolom
+     buiten het scherm. */
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2.6);
+  padding-bottom: 30px;
+  position: relative;
+  z-index: 1;
+}
+.bcol + .bcol {
+  border-left: 1px solid rgba(255, 255, 255, 0.10);
+  padding-left: calc(var(--u) * 1.7);
+  margin-left: calc(var(--u) * 1.7);
+}
+/* rechter kolom: 10px afstand tot de rechterrand */
+.bcol:nth-child(3) {
+  padding-right: 10px;
+}
+
+.fx-poster .board { display: flex; align-items: stretch; }
+
+.fx-board .board {
+  /* Bord-layout: zelfde kolomingang als poster (flex). Was CSS-multicol;
+     dat liet te lange inhoud onzichtbaar weglopen in extra kolommen rechts
+     en meette de inhoudshoogte fout, waardoor fitK op 1 bleef staan. */
+  display: flex;
+  align-items: stretch;
+}
+/* de kolomscheiding komt nu van .bcol + .bcol */
+
+.fx-portrait .board {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 3.6);
+  padding-bottom: 30px;
+}
+
+/* Portret-kaarten: begrensde, gecentreerde breedte. Vullen de secties de
+   volle breedte (op een liggende TV is dat 1800px), dan staat de prijs
+   rechts bij de rand en de naam links — de prijs lijkt dan buiten de
+   content-zone te drijven. Max ≈ 46u ≈ 340-560px: zelfde kaartproporties
+   als de poster-layout, en op een smal scherm is de max groter dan het
+   scherm zelf dus verandert daar niets. */
+.fx-portrait .board > .sec {
+  width: 100%;
+  max-width: calc(var(--u) * 46);
+  margin-left: auto;
+  margin-right: auto;
+}
+/* vaste 10px-paddings schalen niet mee met de fit-transform; in --u zit
+   ze mee, zodat de prijs in elk geschaald formaat netjes in de kaart blijft */
+.fx-portrait .list,
+.fx-portrait .gw-h {
+  padding-left: calc(var(--u) * 1.1);
+  padding-right: calc(var(--u) * 1.1);
+}
+.fx-portrait .gw-h {
+  /* .gw-h werkt met margin i.p.v. padding — op dezelfde tiep we zetten */
+  margin-left: calc(var(--u) * 1.1);
+  margin-right: calc(var(--u) * 1.1);
+  padding: 0;
+}
+.fx-portrait .sec-h {
+  margin-left: calc(var(--u) * 1.1);
+  margin-right: calc(var(--u) * 1.1);
+}
+
+.sec { display: flex; flex-direction: column; }
+
+.sec-h { display: flex; align-items: center; gap: calc(var(--u) * 0.9); margin-top: 10px; margin-left: 10px; margin-right: 10px; } /* UNIQUE_MARKER_XYZ */
+
+.pill {
+  border: calc(var(--u) * 0.14) solid rgba(255, 255, 255, 0.92);
+  border-radius: calc(var(--u) * 0.72);
+  padding: calc(var(--u) * 0.22) calc(var(--u) * 1.05);
+  font-weight: 600;
+  font-size: calc(var(--u) * 1.34 * var(--ts) * var(--sec-fs, 1));
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 0 calc(var(--u) * 1.2) rgba(255, 255, 255, 0.08);
+}
+
+.unit {
+  margin-left: auto;
+  font-weight: 600;
+  color: #e6ecdc;
+  font-size: calc(var(--u) * 1.06 * var(--ts) * var(--sec-fs, 1));
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.42);
+  margin-top: calc(var(--u) * 0.9);
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 0.55);
+  font-weight: 600;
+  font-size: calc(var(--u) * 1.02 * var(--ts) * var(--sec-fs, 1));
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.dot {
+  width: calc(var(--u) * 0.6);
+  height: calc(var(--u) * 0.6);
+  border-radius: 50%;
+  flex: none;
+  align-self: center;
+  /* ring eromheen: de strain-kleur blijft leesbaar, ook met kerstverlichting
+     of rook achter de kaart */
+  box-shadow:
+    0 0 0 1.5px rgba(0, 0, 0, 0.55),
+    0 0 6px currentColor;
+  position: relative;
+  z-index: 1;
+}
+
+.nm { display: flex; align-items: center; gap: 0.42em; min-width: 0; }
+
+.sub {
+  font-size: 0.52em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.price {
+  margin-left: auto;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- gramkolommen (2G/3G/5G naast de 1-gramprijs) ---------- */
+/* vaste prijskolommen rechts, naam krijgt de rest van de breedte; de koprij
+   met gewichten lijnt exact uit op de prijscellen eronder */
+.gw-h {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(var(--u) * 0.55);
+  margin: calc(var(--u) * 0.3) 10px 0;
+  font-size: calc(var(--u) * 0.66 * var(--ts));
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #93a583;
+}
+.row-gw .nm { flex: 1 1 auto; }
+.gw-cell {
+  flex: none;
+  width: calc(var(--u) * 4.15);
+  margin-left: 0;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* NEW!-label: compact neon-badge in plaats van losse subtekst */
+.newbadge {
+  font-size: 0.5em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  padding: 0.3em 0.5em;
+  border-radius: 999px;
+  color: #0a0e05;
+  background: var(--neon);
+  box-shadow: 0 0 7px rgba(198, 255, 84, 0.5);
+  white-space: nowrap;
+  flex: none;
+}
+
+.trophy { font-size: 0.85em; }
+
+.flag {
+  width: 1.18em;
+  height: 0.78em;
+  border-radius: 0.06em;
+  flex: none;
+  display: block;
+}
+
+.grh {
+  font-weight: 700;
+  font-size: calc(var(--u) * 1.1 * var(--ts) * var(--sec-fs, 1));
+  margin-top: calc(var(--u) * 0.7);
+  letter-spacing: 0.02em;
+}
+
+/* ---------- footer ---------- */
+
+.ftr {
+  margin-top: calc(var(--u) * 1.3);
+  flex: none;
+  width: min(100%, calc(var(--u) * 66));
+}
+
+.ftr-in {
+  display: flex;
+  align-items: center;
+  justify-content: center; /* follow us + membership gecentreerd in de box */
+  gap: calc(var(--u) * 2.4);
+  background: #010302;
+  border: max(1px, calc(var(--u) * 0.07)) solid rgba(198, 255, 84, 0.42);
+  border-radius: calc(var(--u) * 0.9);
+  padding: calc(var(--u) * 0.72) calc(var(--u) * 1.5);
+  box-shadow: 0 0 calc(var(--u) * 3) rgba(198, 255, 84, 0.18);
+}
+
+/* poster-layout: de footerbox loopt exact door tot de kolom-dividers
+   (de lijn tussen HASH en PRE-ROLLED) — rechterrand loopt gelijk */
+.fx-poster .ftr {
+  width: calc(66.667% + 0.567 * var(--u) - 0.33px);
+}
+
+.fseg { display: flex; align-items: center; gap: calc(var(--u) * 0.85); min-width: 0; }
+
+.fico {
+  width: calc(var(--u) * 2.5);
+  height: calc(var(--u) * 2.5);
+  border-radius: 26%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: 0 0 calc(var(--u) * 1) rgba(255, 255, 255, 0.15);
+}
+.fico svg { width: 64%; height: 64%; }
+.ig { background: radial-gradient(circle at 28% 110%, #fdf497 0%, #fd5949 48%, #d6249f 62%, #285aeb 92%); }
+.ml { background: linear-gradient(135deg, #8a3ff5 0%, #b44cf0 55%, #f356a0 100%); }
+
+.ftx .l1 { font-weight: 700; font-size: calc(var(--u) * 0.92 * var(--ftr-ts, 1)); letter-spacing: 0.05em; }
+.ftx .l2 { font-weight: 500; font-size: calc(var(--u) * 0.86 * var(--ftr-ts, 1)); letter-spacing: 0.05em; color: #eaeede; }
+
+.app.orient-port .ftr { width: 100%; }
+.app.orient-port .ftr-in { flex-wrap: wrap; gap: calc(var(--u) * 1.2); }
+
+/* ---------- neon-illustratie ---------- */
+
+/* De box hangt aan de onderkant van .board, maar de afbeelding moet op de
+   échte schermrand staan. IllusImage meet daarom --illus-drop (px tussen
+   board-onderkant en schermrand) en zet de box precies zóveel lager. */
+.illus {
+  position: absolute;
+  left: 66.667%;
+  right: auto;
+  width: 33.333%;
+  bottom: calc(-1 * var(--illus-drop, 0px));
+  /* géén z-index: zo doet de box niet mee als stacking-context en kunnen
+     de afbeelding (laag 0) en de rook (laag 2) los van de kolommen stapelen */
+  pointer-events: none;
+  display: none;
+  justify-content: center;
+  align-items: flex-end;
+}
+.illus.on { display: flex; }
+
+/* beeldkader: +50% t.o.v. origineel (14% → 21% van de boardbreedte) */
+.illus .iwrap {
+  position: relative;
+  width: min(calc(63% * var(--illus-scale, 0.9)), calc(var(--u) * 21 * var(--illus-scale, 0.9)));
+  /* de afbeelding smelt in de achtergrond: lichter mengen + zachte voet */
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 88%, rgba(0, 0, 0, 0.35) 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 88%, rgba(0, 0, 0, 0.35) 100%);
+}
+.illus img {
+  width: 100%;
+  height: auto;
+  display: block;
+  /* géén screen-blend op de afbeelding zelf: die is donker van zichzelf en
+     zou dan helemaal wegvallen. In plaats daarvan laten we hem via een
+     zachte voet + neongloed in de achtergrond overvloeien. */
+  opacity: 0.97;
+  filter: saturate(1.14) contrast(1.06) brightness(1.08)
+    drop-shadow(0 0 22px rgba(120, 255, 70, 0.18));
+}
+
+/* ---------- rook uit de joint (WebGL, losse overlay) ---------- */
+
+/* De rook hangt NIET in het board: .board maakt door de card-fade-animatie
+   een eigen stacking-context, dus alles wat daarbinnen zit kan nooit boven
+   de PRE-ROLLED-kolom uitkomen. Deze canvas is daarom fixed over het hele
+   scherm, met z-index 40: boven de kaart (app = 1), onder de bedieningsbalk
+   (60) en de panelen (90+). De shader tekent alleen rond de brandtip. */
+.jsm-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  pointer-events: none;
+  z-index: 40;
+  mix-blend-mode: screen;
+  opacity: min(1, calc(var(--joint-smoke, 1) * 0.9 + 0.1));
+}
+
+/* gloeiende brandtip: op 63% breed / 47,5% hoog van de afbeelding
+   (de plek die in de bron gemarkeerd is) */
+.jtip {
+  position: absolute;
+  left: 63%;
+  top: 52.5%;
+  width: 7%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(250, 255, 248, 0.95) 0%,
+    rgba(255, 214, 130, 0.62) 27%,
+    rgba(150, 255, 130, 0.24) 56%,
+    transparent 74%
+  );
+  filter: blur(5px);
+  mix-blend-mode: screen;
+  opacity: 0.62;
+  animation: jtipGlow 2.1s ease-in-out infinite alternate;
+}
+@keyframes jtipGlow {
+  from { opacity: 0.42; transform: scale(0.88); }
+  to   { opacity: 0.78; transform: scale(1.12); }
+}
+
+/* ---------- zwevende bediening ---------- */
+
+.ctl {
+  position: fixed;
+  z-index: 60;
+  top: calc(var(--frame-inset) + 8px + env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.25);
+  background: rgba(3, 6, 2, 0.62);
+  border: 1px solid rgba(198, 255, 84, 0.30);
+  border-radius: 999px;
+  padding: calc(var(--u) * 0.3) calc(var(--u) * 0.5);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: opacity 0.6s ease;
+  max-width: 94vw;
+}
+.ctl.hide { opacity: 0; pointer-events: none; }
+
+.ctl button {
+  all: unset;
+  cursor: pointer;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: calc(var(--u) * 0.72 * var(--ts));
+  padding: 0.38em 0.9em;
+  border-radius: 999px;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.ctl button:hover { background: rgba(198, 255, 84, 0.14); }
+.ctl button.on { background: var(--neon); color: #0a0f05; }
+.ctl .ib { display: grid; place-items: center; width: 2.1em; height: 2.1em; padding: 0; }
+.ctl .ib svg { width: 1.3em; height: 1.3em; }
+
+/* ---------- grote wissel-knop rechtsonder ---------- */
+
+.show-menu-btn {
+  /* all: unset eerst — alles hierna moet het terugwinnen */
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  position: fixed;
+  right: calc(var(--frame-inset) + max(calc(var(--u) * 1.7), env(safe-area-inset-right)));
+  bottom: calc(var(--frame-inset) + max(calc(var(--u) * 1.1), env(safe-area-inset-bottom)));
+  z-index: 55; /* boven board + rook, onder de editor-panelen */
+  display: inline-flex;
+  align-items: center;
+  /* De knop past zich aan via CSS-variabelen (Sidebar-instelbaar):
+     --smb-size schaalt de knop mee, --smb1/2 zijn de gradiëntkleuren,
+     --smb-txt de tekstkleur en --smb-glow de gloed. Standaard = neon-groen */
+  gap: calc(var(--u) * 0.7 * var(--smb-size, 1));
+  overflow: hidden;
+  padding: calc(var(--u) * 1.05 * var(--smb-size, 1)) calc(var(--u) * 2.4 * var(--smb-size, 1));
+  border: calc(var(--u) * 0.14 * var(--smb-size, 1)) solid rgba(247, 252, 239, 0.96);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--smb1, rgba(206, 255, 100, 0.98)), var(--smb2, rgba(158, 224, 44, 0.96)));
+  color: var(--smb-txt, #0a0f05);
+  font-family: inherit;
+  font-size: calc(var(--u) * 1.9 * var(--ts) * var(--smb-size, 1));
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow:
+    0 0 2px rgba(255, 255, 255, 0.5),
+    0 0 calc(var(--u) * 2.4) var(--smb-glow, rgba(140, 235, 30, 0.5)),
+    0 calc(var(--u) * 0.35) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.5);
+  text-shadow: 0 0 calc(var(--u) * 0.9) rgba(255, 255, 255, 0.4);
+  transition: filter 0.15s ease, translate 0.15s ease, box-shadow 0.15s ease;
+}
+/* het kopje > als pijl, in neon-stijl */
+.show-menu-btn .smb-arrow {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 2.2 * var(--smb-size, 1));
+  height: calc(var(--u) * 2.2 * var(--smb-size, 1));
+  flex: none;
+  border: calc(var(--u) * 0.12) solid rgba(10, 15, 5, 0.75);
+  border-radius: 50%;
+  font-size: calc(var(--u) * 1.7 * var(--smb-size, 1));
+  line-height: 1;
+  translate: 0 1px;
+}
+.show-menu-btn:hover {
+  filter: brightness(1.07);
+  box-shadow:
+    0 0 3px rgba(255, 255, 255, 0.6),
+    0 0 calc(var(--u) * 3.4) var(--smb-glow, rgba(150, 255, 40, 0.65)),
+    0 calc(var(--u) * 0.4) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.5);
+}
+.show-menu-btn:active { translate: 0 calc(var(--u) * 0.12); }
+/* staand scherm én portret-layout: iets hoger zodat de footer eronder
+   vrij blijft */
+.app.orient-port .show-menu-btn,
+.app.fx-portrait .show-menu-btn {
+  bottom: calc(var(--frame-inset) + max(calc(var(--u) * 5), env(safe-area-inset-bottom)) + calc(var(--u) * 3));
+}
+@media (max-width: 640px) {
+  .show-menu-btn {
+    font-size: calc(var(--u) * 1.65 * var(--ts));
+    padding: calc(var(--u) * 0.9) calc(var(--u) * 1.8);
+  }
+}
+
+/* ---------- instellingenpaneel (licht) ---------- */
+
+.st-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(6, 10, 4, 0.42);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.st {
+  --st-bg: #f7f8f1;
+  --st-card: #ffffff;
+  --st-ink: #1a2414;
+  --st-mute: #6f7c63;
+  --st-line: #dfe5d3;
+  --st-accent: #3d7a1f;
+  --st-accent-soft: #e8f3d6;
+  width: min(94vw, 460px);
+  max-height: 86dvh;
+  overflow: auto;
+  background: var(--st-bg);
+  color: var(--st-ink);
+  border: 1px solid var(--st-line);
+  border-radius: 20px;
+  padding: 20px 22px 18px;
+  box-shadow:
+    0 24px 60px rgba(3, 10, 2, 0.42),
+    0 2px 0 rgba(255, 255, 255, 0.9) inset;
+  animation: stIn 0.22s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes stIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+.st-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--st-line);
+  margin-bottom: 4px;
+}
+
+.st h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--st-ink);
+}
+
+.st-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--st-mute);
+}
+.st-sub b { color: var(--st-accent); }
+
+.st-x {
+  all: unset;
+  cursor: pointer;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--st-mute);
+  background: #eef2e6;
+  border: 1px solid var(--st-line);
+}
+.st-x:hover { background: #e5ebd9; color: var(--st-ink); }
+
+.st-sec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--st-mute);
+}
+.st-sec::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--st-line);
+}
+
+.st-new {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #23460f;
+  background: #d6f0ae;
+  border: 1px solid #b7dd85;
+  text-transform: uppercase;
+}
+
+.st-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px dashed rgba(26, 36, 20, 0.08);
+}
+.st-row:last-of-type { border-bottom: 0; }
+.st-row label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--st-ink);
+}
+.st-row.st-off label { color: var(--st-mute); }
+
+.st select,
+.st input[type="number"] {
+  background: var(--st-card);
+  color: var(--st-ink);
+  border: 1px solid var(--st-line);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 13px;
+  max-width: 210px;
+  user-select: text;
+}
+.st select:focus,
+.st input[type="number"]:focus {
+  outline: none;
+  border-color: var(--st-accent);
+  box-shadow: 0 0 0 3px var(--st-accent-soft);
+}
+.st .st-num { width: 84px; }
+
+.st input[type="range"] {
+  flex: 1;
+  min-width: 110px;
+  accent-color: var(--st-accent);
+}
+.st input[type="range"]:disabled { opacity: 0.4; }
+.st input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--st-accent);
+  flex: none;
+}
+
+.st-rng { display: flex; align-items: center; gap: 10px; width: 55%; max-width: 250px; }
+.st-val {
+  font-size: 12px;
+  min-width: 46px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--st-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.st-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+.st-actions button {
+  all: unset;
+  cursor: pointer;
+  border: 1px solid var(--st-line);
+  background: var(--st-card);
+  padding: 9px 15px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--st-ink);
+}
+.st-actions button:hover { background: #f0f4e8; }
+.st-actions button.primary {
+  margin-left: auto;
+  background: var(--st-accent);
+  color: #f7fdf0;
+  border-color: transparent;
+}
+.st-actions button.primary:hover { background: #346719; }
+
+.st-tip {
+  margin: 16px 0 0;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #eef2e6;
+  border: 1px solid var(--st-line);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #46523c;
+}
+.st-tip b { color: var(--st-ink); }
+.st code {
+  background: #ffffff;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--st-line);
+  font-size: 11px;
+}
+
+/* ---------- tik-indicator (20× tikken → beheer) ---------- */
+
+.tap-hint {
+  position: fixed;
+  z-index: 90;
+  left: 50%;
+  bottom: calc(var(--frame-inset) + 26px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  display: flex;
+  gap: 7px;
+  padding: 9px 13px;
+  border-radius: 999px;
+  background: rgba(8, 14, 5, 0.62);
+  border: 1px solid rgba(198, 255, 84, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+/* teller-variant: "3 / 20" in plaats van losse bolletjes (20 stipjes past
+   niet meer netjes en een teller is duidelijker) */
+.tap-hint-count {
+  align-items: baseline;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--neon);
+  font-size: calc(var(--u) * 0.95 * var(--ts));
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 calc(var(--u) * 0.7) rgba(198, 255, 84, 0.5);
+}
+.tap-hint-count .tap-hint-of {
+  color: #93a583;
+  font-weight: 600;
+}
+/* alleen de oude bolletje-variant krijgt stipjes; de teller (span!) niet */
+.tap-hint:not(.tap-hint-count) span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(198, 255, 84, 0.22);
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.tap-hint:not(.tap-hint-count) span.on {
+  background: var(--neon);
+  box-shadow: 0 0 8px rgba(198, 255, 84, 0.75);
+}
+
+/* ---------- menu maker ---------- */
+
+.mk-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(2, 4, 1, 0.62);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 14px;
+}
+
+.mk {
+  width: min(97vw, 1060px);
+  height: min(90dvh, 920px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(7, 11, 4, 0.985);
+  border: 1px solid rgba(198, 255, 84, 0.4);
+  border-radius: 16px;
+  box-shadow: 0 0 64px rgba(198, 255, 84, 0.2);
+  overflow: hidden;
+}
+
+.mk-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(198, 255, 84, 0.18);
+  flex-wrap: wrap;
+}
+.mk-top h2 { margin: 0; font-size: 16px; letter-spacing: 0.02em; }
+.mk-dirty { color: #ffce54; font-size: 13px; margin-left: 4px; }
+
+.mk-tabs { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.mk-tabs button,
+.mk-cardtabs button {
+  all: unset;
+  cursor: pointer;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #cfe0b8;
+  border: 1px solid rgba(198, 255, 84, 0.28);
+}
+.mk-tabs button:hover,
+.mk-cardtabs button:hover { background: rgba(198, 255, 84, 0.12); }
+.mk-tabs button.on,
+.mk-cardtabs button.on { background: var(--neon); color: #0a0e05; border-color: transparent; }
+
+.mk-x {
+  all: unset;
+  cursor: pointer;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: #cfe0b8;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 13px;
+}
+.mk-x:hover { background: rgba(255, 90, 90, 0.18); }
+
+.mk-body {
+  flex: 1;
+  overflow: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mk-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-top: 1px solid rgba(198, 255, 84, 0.18);
+  flex-wrap: wrap;
+}
+.mk-foot button {
+  all: unset;
+  cursor: pointer;
+  border: 1px solid rgba(198, 255, 84, 0.4);
+  padding: 8px 15px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink);
+}
+.mk-foot button:hover { background: rgba(198, 255, 84, 0.12); }
+.mk-foot button.primary { background: var(--neon); color: #0a0e05; border-color: transparent; }
+.mk-foot button:disabled { opacity: 0.55; cursor: default; }
+.mk-foot .st { font-size: 12px; color: #9fd47a; margin-left: auto; }
+
+.mk input,
+.mk select,
+.mk textarea {
+  background: #0c110a;
+  color: var(--ink);
+  border: 1px solid rgba(198, 255, 84, 0.28);
+  border-radius: 7px;
+  padding: 5px 7px;
+  font: inherit;
+  font-size: 12.5px;
+  min-width: 0;
+  user-select: text;
+}
+.mk input:focus,
+.mk select:focus,
+.mk textarea:focus { outline: none; border-color: var(--neon); }
+.mk input:disabled,
+.mk select:disabled { opacity: 0.45; }
+
+.mk-cardtabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.mk-cardtabs .mk-new { border-style: dashed; }
+
+.mk-row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.mk-f { display: flex; flex-direction: column; gap: 4px; }
+.mk-f.mk-check { flex-direction: row; align-items: center; gap: 8px; padding-top: 16px; }
+.mk-lbl {
+  font-size: 10.5px;
+  color: #7f9070;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.mk-wide { width: 100%; }
+.mk-h3 { margin: 6px 0 0; font-size: 13.5px; color: var(--neon); letter-spacing: 0.02em; }
+.mk-tip { font-size: 11.5px; color: #9fb08c; line-height: 1.5; margin: 2px 0 0; }
+
+.mk-sec {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 10px 10px 8px;
+  background: rgba(255, 255, 255, 0.025);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.mk-sech { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mk-secname { font-weight: 800; width: 220px; text-transform: uppercase; }
+.mk-del {
+  all: unset;
+  cursor: pointer;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  font-size: 12px;
+  color: #cfe0b8;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.mk-del:hover { background: rgba(255, 90, 90, 0.2); }
+
+.mk-items { display: flex; flex-direction: column; gap: 5px; }
+
+.mk-item {
+  display: grid;
+  grid-template-columns: 92px minmax(130px, 1.5fr) minmax(92px, 1fr) 72px 30px 84px 26px 84px;
+  gap: 6px;
+  align-items: center;
+}
+.mk-item.grp { opacity: 0.72; }
+
+.mk-tog {
+  all: unset;
+  cursor: pointer;
+  width: 26px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #cfe0b8;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.mk-tog:hover { background: rgba(198, 255, 84, 0.14); }
+.mk-tog.on { background: var(--neon); color: #0a0e05; border-color: transparent; }
+
+/* gram-keuzes per sectie (1G/2G/3G/5G) */
+.mk-chip {
+  all: unset;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #cfe0b8;
+  border: 1px solid rgba(198, 255, 84, 0.3);
+}
+.mk-chip:hover { background: rgba(198, 255, 84, 0.12); }
+.mk-chip.on { background: var(--neon); color: #0a0e05; border-color: transparent; }
+
+.mk-acts { display: flex; gap: 3px; justify-content: flex-end; }
+.mk-acts button {
+  all: unset;
+  cursor: pointer;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  font-size: 10px;
+  color: #cfe0b8;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.mk-acts button:hover { background: rgba(198, 255, 84, 0.15); }
+
+.mk-sec.dragging { opacity: 0.4; }
+.mk-sec.drag-over { border-color: var(--neon); box-shadow: 0 0 0 2px var(--neon); }
+.mk-item.dragging { opacity: 0.4; background: rgba(198, 255, 84, 0.08); }
+.mk-item.drag-over { border-top: 2px solid var(--neon); }
+
+.mk-add {
+  all: unset;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0a0e05;
+  background: rgba(198, 255, 84, 0.85);
+  padding: 4px 11px;
+  border-radius: 999px;
+  align-self: flex-start;
+}
+.mk-add:hover { background: var(--neon); }
+.mk-add.big { font-size: 12.5px; padding: 6px 14px; }
+
+.mk-danger {
+  all: unset;
+  cursor: pointer;
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ff8d8d;
+  border: 1px solid rgba(255, 90, 90, 0.4);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.mk-danger:hover { background: rgba(255, 90, 90, 0.14); }
+
+.mk-profile {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.mk-profile h4 { margin: 0 0 8px; font-size: 13px; color: var(--neon); }
+.mk-profile .mk-f.mk-check { padding-top: 0; }
+
+@media (max-width: 760px) {
+  .mk-item {
+    grid-template-columns: 84px minmax(110px, 1fr) 64px 26px 76px 26px 74px;
+  }
+  .mk-item input[placeholder='subtekst'] { display: none; }
+}
+
+/* De kaart-overgang gebruikt de losse CSS-properties `translate` en
+   `opacity` — NIET `transform`. Reden: het board krijgt inline een
+   `transform: scale(fitK)` om te hoge inhoud passend te maken, en een
+   animatie die `transform` zet met fill-mode: both overschrijft die
+   inline waarde. Het board bleef dan op 100/fitK% breed staan zonder
+   te krimpen → de rechterkolom liep buiten het scherm.
+
+   Ook GEEN `filter` in de keyframes: met fill-mode `both` blijft de
+   eindwaarde staan (blur(0px)), en een filter op een element maakt het
+   een eigen compositielaag met een dure offscreen-pass — permanent, ook
+   als de animatie allang klaar is. Dat kostte op tv/tablet meetbaar
+   frames terwijl je er niets van ziet. */
+.card-fade { animation: menuReveal 0.65s cubic-bezier(0.2, 0.75, 0.25, 1) both; }
+@keyframes menuReveal {
+  from { opacity: 0; translate: 0 10px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+/* ---------- smal scherm ---------- */
+
+@media (max-width: 640px) {
+  .logo { width: calc(var(--u) * 20); }
+  .legend { width: 100%; }
+  .app .ftr { width: 100%; }
+  .ftr-in { gap: calc(var(--u) * 1.2); }
+}
+
+/* ---------- cinematic neon (upgrade-set uit de losse HTML-versie) ---------- */
+
+/* Zachte nevel-wolken áchter het menu: drie gloedvlekken op de plekken waar
+   het origineel zijn aswolken heeft — achter het logo, rechts en rechtsonder. */
+.app::before,
+.app::after {
+  content: '';
+  position: absolute;
+  inset: -18%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.52;
+  mix-blend-mode: screen;
+  filter: blur(30px);
+  transform: translate3d(0, 0, 0);
+}
+.app::before {
+  background:
+    radial-gradient(ellipse at 10% 16%, rgba(112, 255, 37, 0.32) 0%, rgba(45, 180, 15, 0.13) 17%, transparent 44%),
+    radial-gradient(ellipse at 34% 30%, rgba(95, 235, 32, 0.18) 0%, transparent 36%),
+    radial-gradient(ellipse at 50% 50%, rgba(90, 220, 30, 0.20) 0%, rgba(30, 130, 10, 0.09) 22%, transparent 48%),
+    radial-gradient(ellipse at 92% 32%, rgba(103, 255, 35, 0.26) 0%, rgba(30, 130, 10, 0.12) 20%, transparent 45%);
+  animation: smokeDriftA 18s ease-in-out infinite alternate;
+}
+.app::after {
+  background:
+    radial-gradient(ellipse at 3% 58%, rgba(80, 215, 25, 0.22) 0%, transparent 36%),
+    radial-gradient(ellipse at 80% 84%, rgba(92, 255, 30, 0.17) 0%, transparent 34%),
+    radial-gradient(ellipse at 74% 7%, rgba(173, 255, 86, 0.13) 0%, transparent 32%);
+  animation: smokeDriftB 23s ease-in-out infinite alternate;
+}
+@keyframes smokeDriftA {
+  0%   { transform: translate3d(-2%, 1%, 0) scale(1); }
+  50%  { transform: translate3d(2%, -2%, 0) scale(1.04); }
+  100% { transform: translate3d(-1%, -1%, 0) scale(1.08); }
+}
+@keyframes smokeDriftB {
+  0%   { transform: translate3d(2%, 0, 0) scale(1.05); }
+  50%  { transform: translate3d(-2%, 2%, 0) scale(1); }
+  100% { transform: translate3d(1%, -2%, 0) scale(1.08); }
+}
+
+/* content boven de nevel-lagen houden */
+.hdr,
+.board,
+.ftr {
+  position: relative;
+  z-index: 2;
+}
+/* .illus bewust niet in deze groep: die moet absolute blijven (verankerd
+   in .board, dat zelf al in de stacking-context zit) */
+
+/* neon-behandeling op de details */
+.lp {
+  box-shadow:
+    0 0 2px currentColor,
+    0 0 7px rgba(255, 255, 255, 0.14),
+    0 0 14px rgba(198, 255, 84, 0.08);
+}
+.lp-grn { background: #19e63b; box-shadow: 0 0 3px #19e63b, 0 0 10px rgba(25, 230, 59, 0.38); }
+.lp-red { background: #ff171c; box-shadow: 0 0 3px #ff171c, 0 0 10px rgba(255, 23, 28, 0.30); }
+.lp-org { background: #ffad18; box-shadow: 0 0 3px #ffad18, 0 0 10px rgba(255, 173, 24, 0.28); }
+.pill {
+  border-color: rgba(247, 252, 239, 0.94);
+  background: rgba(1, 4, 1, 0.26);
+  box-shadow:
+    0 0 2px rgba(255, 255, 255, 0.55),
+    0 0 7px rgba(255, 255, 255, 0.20),
+    0 0 16px rgba(198, 255, 84, 0.08);
+  text-shadow: 0 0 7px rgba(255, 255, 255, 0.14);
+}
+.bcol + .bcol,
+.fx-board .board { border-color: rgba(198, 255, 84, 0.22); }
+.unit { color: #eef4e8; text-shadow: 0 0 8px rgba(198, 255, 84, 0.09); }
+.row { text-shadow: 0 0 7px rgba(255, 255, 255, 0.04); }
+.price { color: #fbfff4; text-shadow: 0 0 7px rgba(198, 255, 84, 0.07); }
+.pure {
+  background: rgba(0, 2, 0, 0.82);
+  border-color: rgba(244, 250, 239, 0.96);
+  box-shadow:
+    0 0 3px rgba(255, 255, 255, 0.38),
+    0 0 12px rgba(198, 255, 84, 0.12),
+    0 0 28px rgba(198, 255, 84, 0.06),
+    inset 0 0 22px rgba(0, 0, 0, 0.88);
+}
+.ftr-in {
+  background: rgba(0, 3, 0, 0.88);
+  border-color: rgba(198, 255, 84, 0.40);
+  box-shadow:
+    0 0 3px rgba(198, 255, 84, 0.32),
+    0 0 12px rgba(198, 255, 84, 0.16),
+    0 0 30px rgba(80, 220, 20, 0.08),
+    inset 0 0 20px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+.fico {
+  box-shadow:
+    0 0 5px rgba(255, 255, 255, 0.14),
+    0 0 13px rgba(198, 255, 84, 0.07);
+}
+
+/* ---------- sidebar instellingen ---------- */
+.sb-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(2, 4, 1, 0.5);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.sb {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(92vw, 380px);
+  background: rgba(7, 11, 4, 0.985);
+  border-left: 1px solid rgba(198, 255, 84, 0.35);
+  box-shadow: -8px 0 40px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: sbSlide 0.25s ease-out;
+}
+@keyframes sbSlide { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.sb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(198, 255, 84, 0.18);
+}
+.sb-top h2 { margin: 0; font-size: 16px; letter-spacing: 0.02em; }
+.sb-x {
+  all: unset; cursor: pointer;
+  width: 30px; height: 30px;
+  display: grid; place-items: center;
+  border-radius: 8px;
+  color: #cfe0b8;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 13px;
+}
+.sb-x:hover { background: rgba(255, 90, 90, 0.18); }
+.sb-body {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sb-h3 {
+  margin: 8px 0 2px;
+  font-size: 12.5px;
+  color: var(--neon);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #cfe0b8;
+  flex-wrap: wrap;
+}
+.sb-row > span:first-child { flex: 1; min-width: 120px; }
+.sb-row select, .sb-row input[type="number"], .sb-row input[type="text"] {
+  background: #0c110a;
+  color: var(--ink);
+  border: 1px solid rgba(198, 255, 84, 0.3);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 12.5px;
+}
+.sb-row input[type="range"] { flex: 1; min-width: 80px; accent-color: var(--neon); }
+.sb-row input[type="color"] {
+  width: 46px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid rgba(198, 255, 84, 0.3);
+  border-radius: 7px;
+  background: #0c110a;
+  cursor: pointer;
+}
+.sb-val { font-size: 12px; min-width: 36px; text-align: right; color: #dfffe6; font-weight: 600; }
+.sb-check { gap: 8px; }
+.sb-check input { accent-color: var(--neon); }
+
+/* kleurpresets voor de wissel-knop: rij ronde swatch-knopjes rechts */
+.sb-swatches { display: flex; gap: 6px; flex: 1; justify-content: flex-end; }
+.sb-swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  flex: none;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.sb-swatch.on {
+  border-color: #fff;
+  box-shadow: 0 0 6px rgba(198, 255, 84, 0.8);
+}
+
+/* korte toelichting onder een schakelaar (bv. wissel-knop) */
+.sb-note {
+  margin: calc(var(--u) * 0.4) 0 calc(var(--u) * 1);
+  font-size: 12px;
+  line-height: 1.45;
+  color: #b7c4a8;
+}
+.sb-note code {
+  font-family: inherit;
+  color: var(--neon);
+  background: rgba(198, 255, 84, 0.08);
+  padding: 0 4px;
+  border-radius: 4px;
+}
+.sb-foot {
+  padding: 12px 16px;
+  border-top: 1px solid rgba(198, 255, 84, 0.18);
+}
+.sb-reset {
+  all: unset;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ff8d8d;
+  border: 1px solid rgba(255, 90, 90, 0.4);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.sb-reset:hover { background: rgba(255, 90, 90, 0.14); }
+
+/* ============================================================
+   prestatie-modus (Sidebar → Prestaties → Licht)
+   De zware CSS-lagen uitzetten die op een tv/tablet de compositor
+   belasten: fullscreen blur met mix-blend-mode, de bewegende korrel
+   en de kleurfilter over de drie hoofdblokken. Allemaal sfeer, geen
+   inhoud — het menu zelf blijft identiek.
+   De klasse staat op <html>, want .grain en .fx-noise hangen buiten .app.
+   ============================================================ */
+html.perf-light .app::before,
+html.perf-light .app::after,
+html.perf-light .grain {
+  display: none;
+}
+html.perf-light .fx-noise {
+  opacity: calc(var(--noise, 0.5) * 0.45);
+  mix-blend-mode: normal;
+}
+html.perf-light .hdr,
+html.perf-light .board,
+html.perf-light .ftr {
+  /* filter: none i.p.v. hue-rotate(0): een filter maakt altijd een nieuwe
+     compositielaag aan, ook als hij niets verandert */
+  filter: none;
+}
+
+/* ---------- achtergrond-overlays: vignet + noise ---------- */
+/* vignet: donkere omheining, lichte midden */
+.fx-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, calc(var(--vignette, 0.62) * 0.3)) 55%,
+    rgba(0, 0, 0, var(--vignette, 0.62)) 100%
+  );
+}
+
+/* filmkorrel / noise over de hele achtergrond */
+.fx-noise {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--noise, 0.5);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 256px 256px;
+  background-repeat: repeat;
+}
+
+/* ============================================================
+   product-lightbox (klik op een regel van de menukaart)
+   --lb-tint / --lb-accent komen per product uit data/strains.js,
+   met de -rgb varianten voor de alpha-lagen (rgba(var(--lb-tint-rgb), a))
+   ============================================================ */
+
+.lb-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 95; /* boven de kaart/bediening, onder het instellingenpaneel */
+  display: grid;
+  place-items: center;
+  padding: clamp(10px, 2.4vh, 30px);
+  background: rgba(1, 3, 1, 0.74);
+  backdrop-filter: blur(10px) saturate(1.08);
+  -webkit-backdrop-filter: blur(10px) saturate(1.08);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.lb-ov.on { opacity: 1; }
+
+.lb {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  width: min(1080px, 100%);
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: clamp(14px, 1.7vh, 22px);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: linear-gradient(158deg, rgba(13, 21, 12, 0.97), rgba(3, 7, 3, 0.99));
+  box-shadow:
+    0 0 0 1px rgba(var(--lb-tint-rgb, 198, 255, 84), 0.26),
+    0 0 26px rgba(var(--lb-tint-rgb, 198, 255, 84), 0.20),
+    0 24px 70px rgba(0, 0, 0, 0.7),
+    inset 0 0 40px rgba(0, 0, 0, 0.55);
+  /* geen transform: dat zou de vaste positie van de sluitknop raken en
+     de WebGL-canvas een eigen containing block geven */
+}
+
+/* ---------- hero: procedurele WebGL-foto van het product ---------- */
+.lb-hero {
+  position: relative;
+  min-height: clamp(190px, 44vh, 520px);
+  background: #041006;
+  border-right: 1px solid rgba(var(--lb-tint-rgb, 198, 255, 84), 0.16);
+}
+.lb-fx {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lb-tag {
+  position: absolute;
+  left: clamp(12px, 1.6vh, 20px);
+  top: clamp(12px, 1.6vh, 20px);
+  padding: 0.34em 0.9em;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--lb-tint-rgb, 198, 255, 84), 0.65);
+  background: rgba(2, 8, 3, 0.66);
+  color: var(--lb-tint, #c6ff54);
+  font-size: clamp(10px, 1.35vh, 14px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: 0 0 12px rgba(var(--lb-tint-rgb, 198, 255, 84), 0.28);
+}
+
+/* ---------- tekstkolom ---------- */
+.lb-body {
+  padding: clamp(16px, 2.6vh, 34px);
+  padding-right: clamp(40px, 5vh, 56px); /* ruimte voor de sluitknop */
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lb-x {
+  position: absolute;
+  top: clamp(10px, 1.4vh, 16px);
+  right: clamp(10px, 1.4vh, 16px);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: clamp(30px, 3.6vh, 40px);
+  height: clamp(30px, 3.6vh, 40px);
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(2, 8, 3, 0.72);
+  color: #eef4e6;
+  font-size: clamp(13px, 1.6vh, 16px);
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.lb-x:hover,
+.lb-x:focus-visible {
+  border-color: var(--lb-tint, #c6ff54);
+  background: rgba(var(--lb-tint-rgb, 198, 255, 84), 0.14);
+  outline: none;
+}
+
+.lb-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  font-size: clamp(10px, 1.35vh, 13px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #93a583;
+}
+.lb-kicker-unit {
+  padding: 0.2em 0.6em;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #d8e4cc;
+}
+
+.lb-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0.32em 0 0;
+  font-size: clamp(20px, 3.4vh, 34px);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  color: #fbfff4;
+  text-shadow: 0 0 18px rgba(var(--lb-tint-rgb, 198, 255, 84), 0.35);
+}
+.lb-flag {
+  width: 1.1em;
+  height: 0.73em;
+  flex: none;
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(#d5202e 0 7.7%, #f2f2f2 7.7% 15.4%),
+    #f2f2f2;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.lb-price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  margin-top: clamp(8px, 1.4vh, 16px);
+}
+.lb-price-main {
+  font-size: clamp(22px, 3.6vh, 38px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--lb-tint, #c6ff54);
+  text-shadow: 0 0 16px rgba(var(--lb-tint-rgb, 198, 255, 84), 0.4);
+}
+.lb-price-unit {
+  font-size: clamp(10px, 1.4vh, 14px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #93a583;
+}
+
+.lb-weights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(6px, 0.9vh, 10px);
+  margin-top: clamp(6px, 1vh, 12px);
+}
+.lb-weight {
+  display: inline-flex;
+  gap: 0.5em;
+  align-items: baseline;
+  padding: 0.28em 0.75em;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: clamp(11px, 1.5vh, 14px);
+  font-variant-numeric: tabular-nums;
+  color: #eaf1e0;
+}
+.lb-weight b {
+  font-weight: 700;
+  color: #93a583;
+  letter-spacing: 0.06em;
+}
+
+.lb-blurb {
+  margin: clamp(10px, 1.8vh, 18px) 0 0;
+  font-size: clamp(12px, 1.75vh, 16px);
+  line-height: 1.55;
+  color: #d3deca;
+}
+
+.lb-meta {
+  display: grid;
+  gap: clamp(6px, 1vh, 10px);
+  margin: clamp(12px, 2vh, 20px) 0 0;
+  padding-top: clamp(10px, 1.6vh, 16px);
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+.lb-meta > div {
+  display: grid;
+  grid-template-columns: minmax(0, 6.5em) minmax(0, 1fr);
+  gap: 0.8em;
+  align-items: baseline;
+}
+.lb-meta dt {
+  font-size: clamp(9px, 1.25vh, 12px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7f8f72;
+}
+.lb-meta dd {
+  margin: 0;
+  font-size: clamp(12px, 1.7vh, 15px);
+  font-weight: 600;
+  color: #e8f0dd;
+}
+
+.lb-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(6px, 0.9vh, 10px);
+  margin-top: clamp(12px, 2vh, 18px);
+}
+.lb-effect {
+  padding: 0.34em 0.85em;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--lb-accent-rgb, 255, 179, 71), 0.5);
+  background: rgba(var(--lb-accent-rgb, 255, 179, 71), 0.10);
+  color: #f2e8d6;
+  font-size: clamp(10px, 1.4vh, 13px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lb-note {
+  margin: clamp(12px, 2vh, 18px) 0 0;
+  font-size: clamp(10px, 1.35vh, 12px);
+  line-height: 1.5;
+  color: #85977a;
+}
+
+/* klikbare menu-regels: cursor + zachte highlight, zonder de uitlijning
+   te verschuiven (geen padding/marge → tekst blijft exact staan) */
+.row-btn {
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.14s ease, box-shadow 0.14s ease;
+}
+.row-btn:hover,
+.row-btn:focus-visible {
+  background: rgba(var(--lb-tint-rgb, 198, 255, 84), 0.10);
+  box-shadow: inset 0 0 0 1px rgba(198, 255, 84, 0.22);
+  outline: none;
+}
+
+/* ---------- staand / smal scherm: hero boven, tekst eronder ---------- */
+@media (max-width: 780px), (max-aspect-ratio: 3/4) {
+  .lb {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(150px, 34vh) minmax(0, 1fr);
+  }
+  .lb-hero {
+    min-height: 0;
+    border-right: 0;
+    border-bottom: 1px solid rgba(var(--lb-tint-rgb, 198, 255, 84), 0.16);
+  }
+  .lb-body { padding-right: clamp(16px, 2.6vh, 34px); }
+  .lb-name { font-size: clamp(19px, 2.9vh, 30px); }
+}

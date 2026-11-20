@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Happy Days menukaart — CONFIGURATIE
+  ===================================
+  Dit bestand is de bron van de hele app. Aanpassen = pagina herladen (F5), geen rebuild nodig.
+
+  PROFILEN — één per apparaat. Kies met ?device=tv / ?device=ipad / ?device=mobiel in de URL,
+  of via het instellingenpaneel (logo 2 seconden ingedrukt houden, of toets S).
+    layout         : poster (3 kolommen, landschap) | board (2 kolommen, XL) | portrait (gestapeld) | auto (meedraaien met oriëntatie)
+    textScale      : 0.7 - 2.0  (lettergrootte)
+    rotation       : seconden voor auto-wissel tussen menukaart en drankenkaart (0 = uit)
+    background     : smoke (rook) | particles (rook + vonken)
+    bgSpeed        : snelheid van de rook-animatie (0.2 - 3)
+    illustrations  : yes | no  (de neon-hand / neon-toastie onderaan)
+-->
+<config>
+  <profiles>
+    <profile id="tv"     layout="poster"   textScale="1.15" rotation="12" background="smoke"     bgSpeed="0.7" illustrations="yes" />
+    <profile id="ipad"   layout="auto"     textScale="1.0"  rotation="20" background="smoke"     bgSpeed="1.0" illustrations="yes" />
+    <profile id="mobiel" layout="portrait" textScale="0.95" rotation="0"  background="particles" bgSpeed="1.2" illustrations="no" />
+  </profiles>
+
+  <!-- Strain-legenda (alleen zichtbaar op de kaart met legend="yes") -->
+  <legend>
+    <strain name="Sativa" color="grn">Uplifting, energizing, and cerebral effects.</strain>
+    <strain name="Indica" color="red">Relaxing, sedating, and body-centered effects.</strain>
+    <strain name="Hybrid" color="org">Combination of sativa and indica, offering varied effects based on the dominant strain.</strain>
+    <note>Only pure joints are not mixed with tobacco</note>
+  </legend>
+
+  <!-- Neon-afbeelding rechts: zet je eigen bestand in public/ (PNG/WebP/JPG),
+       bijv. weed="illus-weed.png" voor de menukaart en drinks="illus-drinks.png"
+       voor de drankenkaart. Leeg laten = illustratie verbergen. -->
+  <illustrations weed="hand-joint.png" drinks="" />
+
+  <!--
+    ITEMS — dot="g|o|r" (groen/oranje/rood stipje), trophy="yes" voor 🏆,
+    flag="us" voor het vlaggetje, sub="(...)" voor het kleine bijschrift,
+    group="yes" voor een vet tussenkopje (bijv. COFFEE / TEA zonder prijs).
+    col bepaalt de kolom in de poster-layout (1 t/m 3); in portrait is de volgorde de documentvolgorde.
+  -->
+  <cards>
+    <card id="menu" label="Menukaart" type="weed" legend="yes">
+      <section name="WEED" unit="1.0 GR" col="1">
+        <item name="PERMANENT MARKER" price="18.50" dot="r" flag="us" />
+        <item name="SKYWALKER" price="16.00" dot="o" />
+        <item name="SUPER SONIC" price="16.00" dot="o" />
+        <item name="SPACE QUEEN" price="15.00" dot="r" />
+        <item name="KILIMANJARO" price="13.00" dot="g" />
+        <item name="CALI KUSH" price="12.00" dot="r" />
+        <item name="AMNESIA" price="11.00" dot="g" />
+        <item name="ORGANIC GREEN" price="10.00" dot="g" />
+        <item name="ZENSATION" price="10.00" dot="r" />
+        <item name="ORANGE GLUE" price="9.00" dot="o" />
+        <item name="WHITE SHARK" price="8.50" dot="r" />
+      </section>
+
+      <section name="HASH" unit="1.0 GR" col="2">
+        <item name="LAVA CAKE" price="17.00" dot="g" trophy="yes" />
+        <item name="24K" price="16.00" dot="r" />
+        <item name="ROYAL" price="12.00" dot="r" />
+        <item name="MORROCAN DREAM" price="11.00" dot="o" />
+        <item name="CHOCO FUDGE" price="10.00" dot="o" />
+        <item name="SUPER POLM" price="8.50" dot="r" />
+      </section>
+
+      <section name="EDIBLES" unit="1 PCS. (0,5GR)" col="2">
+        <item name="GOLDEN MOON" price="10.00" dot="r" />
+        <item name="PASTRY COOKIES" price="9.00" dot="o" />
+        <item name="BROWNIE" price="9.00" dot="o" />
+      </section>
+
+      <section name="PRE-ROLLED JOINTS" unit="1 PCS" col="3">
+        <item name="PURE JOINT" price="11.00" dot="g" trophy="yes" />
+        <item name="PURE JOINT" price="9.00" dot="r" />
+        <item name="CHOCO FUDGE JOINT" price="5.50" dot="o" />
+        <item name="KUSH JOINT" price="5.00" dot="r" />
+        <item name="AMNESIA JOINT" price="5.00" dot="g" />
+        <item name="SUPER POLM JOINT" price="5.00" dot="r" />
+        <item name="ZENSATION JOINT" price="4.50" dot="r" />
+      </section>
+    </card>
+
+    <card id="drinks" label="Drankenkaart" type="drinks">
+      <section name="JUICES" col="2">
+        <item name="TROPICAL" price="3.00" />
+        <item name="POMEGRANATE" price="3.00" />
+        <item name="MANGO" price="3.00" />
+        <item name="APPLE" price="3.00" />
+        <item name="APPLE-PEAR" price="3.00" />
+        <item name="APPLE-GINGER" price="3.00" />
+        <item name="STRAWBERRY" price="3.00" />
+      </section>
+
+      <section name="SNACKS" col="3">
+        <item name="CANDY BARS" price="2.00" />
+        <item name="PRINGLES CHIPS" price="2.50" />
+      </section>
+
+      <section name="COLD DRINKS" col="1">
+        <item name="WATER" sub="(FLAT/CARBONATED)" price="2.00" />
+        <item name="AA SPORTS DRINK" price="2.50" />
+        <item name="COLA" price="2.50" />
+        <item name="COLA ZERO" price="2.50" />
+        <item name="LIPTON ICE TEA" sub="(LEMON/PEACH/GREEN)" price="2.50" />
+        <item name="ORANGINA" price="2.50" />
+        <item name="FANTA" sub="(ORANGE/CASSIS)" price="2.50" />
+        <item name="FERNANDES" sub="(RED/GREEN/YELLOW)" price="2.50" />
+        <item name="FRISTI" price="2.50" />
+        <item name="CHOCOMEL" price="2.75" />
+        <item name="REDBULL" price="3.25" />
+      </section>
+
+      <section name="HOT DRINKS" col="2">
+        <item name="COFFEE" group="yes" />
+        <item name="AMERICANO" price="2.25" />
+        <item name="ESPRESSO" price="2.25" />
+        <item name="CAPPUCCINO" price="2.50" />
+        <item name="LATTE" price="3.00" />
+        <item name="TEA" group="yes" />
+        <item name="PICKWICK VARIATION" price="2.00" />
+        <item name="HOT CHOCO" price="3.00" />
+        <item name="HOT CHOCO WITH CREAM TOPPING" price="3.50" />
+      </section>
+
+      <section name="THE HAPPY TOASTY" col="3">
+        <item name="CHEESE" price="3.25" />
+        <item name="CHEESE AND CHICKEN" price="3.25" />
+      </section>
+    </card>
+  </cards>
+
+  <!-- Onderbalk: iconen zijn "instagram" of "mail" -->
+  <footer>
+    <social icon="instagram" line1="FOLLOW US" line2="@HAPPYDAYSAMSTERDAM" />
+    <social icon="mail" line1="MEMBERSHIP &amp; QUESTIONS" line2="HAPPYDAYSMEMBER@GMAIL.COM" />
+  </footer>
+</config>

@@ -1,0 +1,966 @@
+{
+  "__help": "MENU MAKER: open de app en druk op M (of het potlood-icoon) om alles visueel te bewerken en op te slaan. HANDMATIG: bewerk dit bestand direct (prijzen, namen, secties) en ververs de pagina. Lege velden mag je laten weg. Kleur-stipjes: dot = g (groen) / o (oranje) / r (rood). Kolom: col = 1/2/3 (poster-layout).",
+  "profiles": {
+    "tv": {
+      "id": "tv",
+      "layout": "poster",
+      "textScale": 1.3,
+      "fontFamily": "Poppins",
+      "rotationSeconds": 0,
+      "background": "smoke",
+      "bgSpeed": 3.4,
+      "bgGain": 1,
+      "showIllustration": true,
+      "showMenuButton": false,
+      "menuButtonLabel": "",
+      "menuButtonColor": "neon",
+      "menuButtonSize": 0.7,
+      "qrScale": 1,
+      "qrTitle": "REVIEW us",
+      "footerTextScale": 1,
+      "showProductInfo": false,
+      "menuFx": true,
+      "liquidGlass": true,
+      "perfMode": "light",
+      "fxGlow": 1,
+      "smokeIntensity": 1,
+      "calm": false,
+      "clouds": "off",
+      "cloudSpeed": 1,
+      "cloudDensity": 1,
+      "cloudTint": "#8fe07a",
+      "theme": "dark",
+      "xmasWeight": 1,
+      "hueShift": 0,
+      "saturation": 1
+    },
+    "ipad": {
+      "id": "ipad",
+      "layout": "auto",
+      "textScale": 1.5,
+      "fontFamily": "Poppins",
+      "rotationSeconds": 0,
+      "background": "smoke",
+      "bgSpeed": 4.1,
+      "bgGain": 1,
+      "showIllustration": true,
+      "showMenuButton": true,
+      "menuButtonLabel": "",
+      "menuButtonColor": "neon",
+      "menuButtonSize": 0.7,
+      "qrScale": 1,
+      "qrTitle": "REVIEW us",
+      "footerTextScale": 1,
+      "showProductInfo": true,
+      "menuFx": true,
+      "liquidGlass": true,
+      "perfMode": "light",
+      "fxGlow": 1,
+      "smokeIntensity": 1,
+      "calm": false,
+      "clouds": "off",
+      "cloudSpeed": 1,
+      "cloudDensity": 1,
+      "cloudTint": "#8fe07a",
+      "theme": "dark",
+      "xmasWeight": 1,
+      "hueShift": 0,
+      "saturation": 1
+    },
+    "mobiel": {
+      "id": "mobiel",
+      "layout": "auto",
+      "textScale": 0.95,
+      "fontFamily": "Poppins",
+      "rotationSeconds": 0,
+      "background": "smoke",
+      "bgSpeed": 1.2,
+      "bgGain": 1,
+      "showIllustration": false,
+      "showMenuButton": true,
+      "menuButtonLabel": "",
+      "menuButtonColor": "neon",
+      "menuButtonSize": 0.7,
+      "qrScale": 1,
+      "qrTitle": "REVIEW us",
+      "footerTextScale": 1,
+      "showProductInfo": true,
+      "menuFx": true,
+      "liquidGlass": true,
+      "perfMode": "balanced",
+      "fxGlow": 1,
+      "smokeIntensity": 1,
+      "calm": false,
+      "clouds": "off",
+      "cloudSpeed": 1,
+      "cloudDensity": 1,
+      "cloudTint": "#8fe07a",
+      "theme": "dark",
+      "xmasWeight": 1,
+      "hueShift": 0,
+      "saturation": 1
+    }
+  },
+  "legend": {
+    "strains": [
+      {
+        "name": "Sativa",
+        "color": "grn",
+        "text": "Uplifting, energizing, and cerebral effects."
+      },
+      {
+        "name": "Indica",
+        "color": "red",
+        "text": "Relaxing, sedating, and body-centered effects."
+      },
+      {
+        "name": "Hybrid",
+        "color": "org",
+        "text": "Combination of sativa and indica, offering varied effects based on the dominant strain."
+      }
+    ],
+    "note": "Only pure joints are not mixed with tobacco*"
+  },
+  "illustrations": {
+    "weed": "hand-joint.png",
+    "drinks": "",
+    "qr": "qr-review.jpg",
+    "qrText": "SHARE YOUR EXPERIENCE"
+  },
+  "cards": [
+    {
+      "id": "menu",
+      "label": "Menukaart",
+      "type": "weed",
+      "legend": true,
+      "headerLayout": "default",
+      "colWidths": [
+        1,
+        1,
+        1
+      ],
+      "sections": [
+        {
+          "name": "WEED",
+          "unit": "1.0 GR",
+          "col": 1,
+          "fontSize": 1,
+          "weights": [
+            1
+          ],
+          "items": [
+            {
+              "name": "ORACLE OCTANE",
+              "price": "18.50",
+              "dot": "r",
+              "sub": "NEW!",
+              "trophy": false,
+              "flag": "us",
+              "group": false
+            },
+            {
+              "name": "SKYWALKER",
+              "price": "16.00",
+              "dot": "o",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "FRUITY PEBBLES",
+              "price": "16.00",
+              "dot": "o",
+              "sub": "NEW!",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "GLITTER BOMB",
+              "price": "15.00",
+              "dot": "r",
+              "sub": "NEW!",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "KILIMANJARO",
+              "price": "13.00",
+              "dot": "g",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "CALI KUSH",
+              "price": "12.50",
+              "dot": "r",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "AMNESIA",
+              "price": "11.00",
+              "dot": "g",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "ORGANIC GREEN",
+              "price": "10.00",
+              "dot": "g",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "ZENSATION",
+              "price": "10.00",
+              "dot": "r",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "ORANGE GLUE",
+              "price": "9.50",
+              "dot": "o",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "WHITE SHARK",
+              "price": "8.50",
+              "dot": "r",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            }
+          ]
+        },
+        {
+          "name": "HASH",
+          "unit": "1.0 GR",
+          "col": 2,
+          "fontSize": 1,
+          "weights": [
+            1
+          ],
+          "items": [
+            {
+              "name": "LAVA CAKE",
+              "price": "17.00",
+              "dot": "g",
+              "sub": "",
+              "trophy": true,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "24K",
+              "price": "16.00",
+              "dot": "r",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "ROYAL",
+              "price": "12.00",
+              "dot": "r",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "MORROCAN DREAM",
+              "price": "11.00",
+              "dot": "o",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "CHOCO FUDGE",
+              "price": "10.00",
+              "dot": "o",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "SUPER POLM",
+              "price": "8.50",
+              "dot": "r",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            }
+          ]
+        },
+        {
+          "name": "EDIBLES",
+          "unit": "1 PCS. (0,5GR)",
+          "col": 2,
+          "fontSize": 1,
+          "weights": [],
+          "items": [
+            {
+              "name": "GOLDEN MOON",
+              "price": "10.00",
+              "dot": "r",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "PASTRY COOKIES",
+              "price": "9.00",
+              "dot": "o",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "BROWNIE",
+              "price": "9.00",
+              "dot": "o",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            }
+          ]
+        },
+        {
+          "name": "PRE-ROLLED JOINTS",
+          "unit": "1 PCS",
+          "col": 3,
+          "fontSize": 1,
+          "weights": [],
+          "items": [
+            {
+              "name": "PURE JOINT",
+              "price": "11.00",
+              "dot": "g",
+              "sub": "",
+              "trophy": true,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "PURE JOINT",
+              "price": "9.00",
+              "dot": "r",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "KUSH JOINT",
+              "price": "5.50",
+              "dot": "r",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "AMNESIA JOINT",
+              "price": "5.50",
+              "dot": "g",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "CHOCO FUDGE JOINT",
+              "price": "5.50",
+              "dot": "o",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "SUPER POLM JOINT",
+              "price": "5.00",
+              "dot": "r",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "ZENSATION JOINT",
+              "price": "4.50",
+              "dot": "r",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drinks",
+      "label": "Drankenkaart",
+      "type": "drinks",
+      "legend": false,
+      "headerLayout": "centered",
+      "colWidths": [
+        1,
+        1,
+        1
+      ],
+      "sections": [
+        {
+          "name": "JUICES",
+          "unit": "",
+          "col": 3,
+          "fontSize": 1,
+          "weights": [],
+          "items": [
+            {
+              "name": "TROPICAL",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "POMEGRANATE",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "MANGO",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "APPLE",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "APPLE-PEAR",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "APPLE-GINGER",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "STRAWBERRY",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            }
+          ]
+        },
+        {
+          "name": "SNACKS",
+          "unit": "",
+          "col": 3,
+          "fontSize": 1,
+          "weights": [],
+          "items": [
+            {
+              "name": "PRINGLES CHIPS",
+              "price": "2.50",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "DUTCH COOKIES",
+              "price": "2.25",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "CANDY BARS",
+              "price": "2.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            }
+          ]
+        },
+        {
+          "name": "COLD DRINKS",
+          "unit": "",
+          "col": 1,
+          "fontSize": 1,
+          "weights": [],
+          "items": [
+            {
+              "name": "REDBULL",
+              "price": "3.50",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "FRISTI",
+              "price": "3.25",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "CHOCOMEL",
+              "price": "3.25",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "AA SPORTS DRINK",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "COLA",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "COLA ZERO",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "LIPTON ICE TEA",
+              "price": "3.00",
+              "dot": "",
+              "sub": "(LEMON/PEACH/GREEN)",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "ORANGINA",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "FANTA",
+              "price": "3.00",
+              "dot": "",
+              "sub": "(ORANGE/CASSIS)",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "FERNANDES",
+              "price": "3.00",
+              "dot": "",
+              "sub": "(RED/GREEN/YELLOW)",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "WATER",
+              "price": "2.50",
+              "dot": "",
+              "sub": "(FLAT/CARBONATED)",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            }
+          ]
+        },
+        {
+          "name": "HOT DRINKS",
+          "unit": "",
+          "col": 2,
+          "fontSize": 1,
+          "weights": [],
+          "items": [
+            {
+              "name": "COFFEE",
+              "price": "",
+              "dot": "",
+              "sub": "WITH A COMPLIMENTARY BISCOFF ",
+              "trophy": false,
+              "flag": "",
+              "group": true
+            },
+            {
+              "name": "AMERICANO",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "CAPPUCCINO",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "LATTE",
+              "price": "3.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "ESPRESSO",
+              "price": "2.50",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "HOT CHOCO WITH CREAM TOPPING",
+              "price": "4.00",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "HOT CHOCO",
+              "price": "3.50",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "TEA",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": true
+            },
+            {
+              "name": "PICKWICK VARIATION",
+              "price": "2.50",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            }
+          ]
+        },
+        {
+          "name": "THE HAPPY TOASTY",
+          "unit": "",
+          "col": 2,
+          "fontSize": 1,
+          "weights": [],
+          "items": [
+            {
+              "name": "CHEESE AND CHICKEN",
+              "price": "4.25",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "CHEESE",
+              "price": "3.75",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            },
+            {
+              "name": "",
+              "price": "",
+              "dot": "",
+              "sub": "",
+              "trophy": false,
+              "flag": "",
+              "group": false
+            }
+          ]
+        }
+      ],
+      "footer": {
+        "socials": [
+          {
+            "icon": "instagram",
+            "l1": "FOLLOW US",
+            "l2": "@HAPPYDAYSAMSTERDAM"
+          },
+          {
+            "icon": "mail",
+            "l1": "MEMBERSHIP & QUESTIONS",
+            "l2": "HAPPYDAYSMEMBERS@GMAIL.COM"
+          }
+        ]
+      }
+    }
+  ],
+  "footer": {
+    "socials": [
+      {
+        "icon": "instagram",
+        "l1": "FOLLOW US",
+        "l2": "@HAPPYDAYSAMSTERDAM"
+      },
+      {
+        "icon": "mail",
+        "l1": "MEMBERSHIP & QUESTIONS",
+        "l2": "HAPPYDAYSMEMBERS@GMAIL.COM"
+      }
+    ]
+  }
+}
