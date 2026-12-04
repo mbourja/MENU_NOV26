@@ -1,23 +1,13 @@
 // ============================================================
-// Config-lader — public/menu.json is de bron van waarheid
-// (handmatig aanpasbaar, of via de Menu Maker: toets M → Opslaan).
+// Config-lader — public/menu.json is de ÉNIGE bron van waarheid.
 // Laadvolgorde: menu.json → (oud) config.xml → ingebouwde kopie.
 // Die ingebouwde kopie wordt bij de build uit menu.json gebakken
 // (__MENU_FALLBACK__ via vite define) — dus altijd automatisch in sync.
+// Er zijn geen browser-overrides meer: alle instellingen staan in
+// menu.json (of komen uit de URL-parameters ?device en ?rot).
 // ============================================================
 
 export async function loadConfig() {
-  // 0) lokaal bewaarde bewerkingen (Menu Maker op een statische host zoals
-  //    Vercel: daar is geen schrijfbare schijf, dus POST /api/menu faalt en
-  //    de bewerking staat in localStorage). "Herlaad" wist deze laag.
-  const local = readLocalMenu()
-  if (local) {
-    try {
-      return normalizeMenu(local)
-    } catch {
-      /* kapot: negeren en gewoon van schijf laden */
-    }
-  }
   // 1) menu.json (dev-, preview- of elke statische server)
   try {
     const res = await fetch('menu.json', { cache: 'no-store' })
@@ -49,43 +39,6 @@ const num = (v, d) => {
 }
 
 // ------------------------------------------------------------
-// Lokaal bewaarde menu-bewerkingen.
-// Op Vercel (en elke statische host) is er geen schrijfbare schijf: de
-// Menu Maker kan daar niet naar public/menu.json schrijven. In plaats van
-// de wijziging kwijt te raken bewaren we hem hier — per browser — en de
-// app laadt hem vóór menu.json. Zo blijven wijzigingen wél staan na een
-// herlaad. "Herlaad" in de Menu Maker wist deze laag.
-// ------------------------------------------------------------
-const LOCAL_MENU_KEY = 'hd.menu.local'
-
-export function readLocalMenu() {
-  try {
-    const raw = localStorage.getItem(LOCAL_MENU_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    return parsed && Array.isArray(parsed.cards) ? parsed : null
-  } catch {
-    return null
-  }
-}
-
-export function saveLocalMenu(cfgObj) {
-  try {
-    localStorage.setItem(LOCAL_MENU_KEY, JSON.stringify(cfgObj))
-    return true
-  } catch {
-    // quota vol of privé-modus: dan kan het niet en zeggen we dat eerlijk
-    return false
-  }
-}
-
-export function clearLocalMenu() {
-  try {
-    localStorage.removeItem(LOCAL_MENU_KEY)
-  } catch {}
-}
-
-// ------------------------------------------------------------
 // Normalisatie: vult ontbrekende velden met standaarden aan, zodat
 // een hand-aangepast menu.json compact mag blijven (lege velden
 // gewoon weglaten). Gooit alleen fout bij compleet lege config.
@@ -111,12 +64,12 @@ export function normalizeMenu(raw) {
       // Tv's hebben die meestal niet nodig, tablets/telefoons wel.
       showMenuButton: p.showMenuButton !== false,
       // look van de wissel-knop: eigen tekst (leeg = automatisch), kleurpreset
-      // en groottestap — alle per apparaat instelbaar via de Sidebar
+      // en groottestap — alle per apparaat instelbaar in menu.json
       menuButtonLabel: String(p.menuButtonLabel || ''),
       menuButtonColor: String(p.menuButtonColor || 'neon'),
       menuButtonSize: num(p.menuButtonSize, 1.5),
       // QR-code in de kop: grootteschaal (0.6–2.2×) en een eigen titel
-      // boven de code. Beide per apparaat instelbaar via de Sidebar.
+      // boven de code. Beide per apparaat instelbaar in menu.json.
       qrScale: num(p.qrScale, 1),
       qrTitle: String(p.qrTitle || ''),
       // footer heeft een EIGEN tekstschaal, los van textScale: de balk onderin
@@ -125,7 +78,7 @@ export function normalizeMenu(raw) {
       // product-lightbox (klik op een menu-regel): standaard aan. Een tv is
       // een kijk-scherm zonder bediening, daar staat hij uit.
       showProductInfo: p.showProductInfo !== false,
-      // nieuwe weergave-instellingen (zie het lichte instellingenpaneel)
+      // nieuwe weergave-instellingen (alle uit menu.json)
       menuFx: p.menuFx !== false,
       // echte liquidGL-lensjes (WebGPU/WebGL-refractie) i.p.v. de eigen
       // shader-platen; met de CSS-fallback (backdrop-filter) als geen GPU
@@ -333,9 +286,7 @@ export function detectDevice() {
   return 'ipad'
 }
 
-// Breedte waarboven een niet-aanraakscherm als tv geldt. De app gebruikt
-// dezelfde grens bij het kiezen van het profiel; de Sidebar gebruikt hem om
-// te kunnen uitleggen wáárom een scherm op het tv-profiel uitkomt.
+// Breedte waarboven een niet-aanraakscherm als tv geldt.
 export const TV_MIN_WIDTH = 1500
 
 // Heeft dit scherm een echte bediening (muis of vinger)? Een tv niet.
@@ -348,8 +299,6 @@ export function initialDevice() {
   try {
     const q = new URLSearchParams(window.location.search).get('device')
     if (q && DEVICE_IDS.includes(q)) return q
-    const saved = localStorage.getItem('hd.device')
-    if (saved && DEVICE_IDS.includes(saved)) return saved
   } catch {}
   return detectDevice()
 }
@@ -359,20 +308,11 @@ export function resolveLayout(layout, aspect) {
   return aspect > 1.05 ? 'poster' : 'portrait'
 }
 
-// ---------- per-apparaat overschrijvingen (instellingenpaneel) ----------
-
-const OVR_KEY = 'hd.overrides.v1'
-
-export function loadOverrides() {
-  try {
-    return JSON.parse(localStorage.getItem(OVR_KEY) || '{}') || {}
-  } catch {
-    return {}
-  }
-}
-
-export function saveOverrides(o) {
-  try {
-    localStorage.setItem(OVR_KEY, JSON.stringify(o))
-  } catch {}
+// ---------- kerstperiode ----------
+// Van 1 december t/m 1 januari is het kerstthema automatisch actief, ook als
+// menu.json op "dark" staat. Buiten die periode bepaalt theme in menu.json het
+// thema (een expliciete "kerst" blijft dus ook in juli werken).
+export function isXmasSeason(date = new Date()) {
+  const m = date.getMonth() + 1 // 1..12
+  return m === 12 || (m === 1 && date.getDate() === 1)
 }

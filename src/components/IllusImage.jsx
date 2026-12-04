@@ -1,5 +1,5 @@
 // Illustratie-slot voor eigen afbeeldingen. Bestandsnaam staat in menu.json
-// (illustrations.weed / illustrations.drinks) of is te zetten via de Menu Maker.
+// (illustrations.weed / illustrations.drinks).
 //
 //  1) IllusImage zet de afbeelding altijd op de frame-rand van de kaart
 //     (--illus-drop wordt gemeten t.o.v. het board).

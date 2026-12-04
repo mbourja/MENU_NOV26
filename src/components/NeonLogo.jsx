@@ -3,15 +3,14 @@ import logoUrl from '../assets/logo.webp'
 
 // Neon-logo: het witlogo (ingebundelde logo.webp) wordt bij laden met canvas
 // ingekleurd in neongroen (alphakanaal blijft behouden) en krijgt gloed
-// via CSS drop-shadows. Lang ingedrukt houden opent het instellingenpaneel.
+// via CSS drop-shadows.
 //
 // In kerstmodus (xmas) komt er een vilten kerstmuts op het logo: een DOM-
 // overlay in plaats van een canvas-tekening, zodat hij meeschaalt met het
 // logo en niet vastzit aan de pixelafmetingen van de afbeelding.
 
-export default function NeonLogo({ src = logoUrl, onLongPress, title, xmas = false }) {
+export default function NeonLogo({ src = logoUrl, title, xmas = false }) {
   const canvasRef = useRef(null)
-  const pressTimer = useRef(null)
 
   useEffect(() => {
     let dead = false
@@ -43,21 +42,10 @@ export default function NeonLogo({ src = logoUrl, onLongPress, title, xmas = fal
     }
   }, [src])
 
-  const startPress = () => {
-    if (!onLongPress) return
-    clearTimeout(pressTimer.current)
-    pressTimer.current = setTimeout(onLongPress, 650)
-  }
-  const cancelPress = () => clearTimeout(pressTimer.current)
-
   return (
     <div
       className={`logo ${xmas ? 'logo-xmas' : ''}`}
-      title={title || 'Happy Days — hou ingedrukt voor instellingen'}
-      onPointerDown={startPress}
-      onPointerUp={cancelPress}
-      onPointerLeave={cancelPress}
-      onPointerCancel={cancelPress}
+      title={title || 'Happy Days Coffeeshop'}
     >
       <canvas ref={canvasRef} />
 

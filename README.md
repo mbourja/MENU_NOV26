@@ -4,6 +4,9 @@ Responsieve menukaart + drankenkaart van Happy Days Coffeeshop Amsterdam, ontwor
 iPad, TV (groot scherm) en mobiel te draaien. Neon-design uit het origineel, met een
 levende WebGL-rookachtergrond.
 
+**Alle instellingen staan in `public/menu.json`.** Er is geen beheerpaneel, geen
+sneltoetsen en geen 20×-klikken meer; de app leest alleen de configuratie.
+
 ## Starten (ontwikkelen / gebruiken)
 
 ```powershell
@@ -39,22 +42,82 @@ npm run preview     # serveert dist/ op het netwerk
 De web-build is de snelle variant voor het web: JS, CSS, fonts en afbeeldingen zijn
 aparte bestanden met een hash in de naam. Die mogen lang gecachet worden (zie de
 `Cache-Control`-header in `vercel.json`), zodat een volgend bezoek bijna niets
-opnieuw hoeft te downloaden. De grote illustratie wordt niet meer als base64 in
-het HTML-document geplakt, en de zware `liquid-gl`-lib wordt alleen geladen als
-het glaseffect op dat scherm echt gebruikt wordt. Wil je wél één dubbelklikbaar
-bestand voor een USB-stick of `file://`, gebruik dan `npm run build`.
+opnieuw hoeft te downloaden. De grote illustratie wordt niet als base64 in het
+HTML-document geplakt, en de zware `liquid-gl`-lib wordt alleen geladen als het
+glaseffect op dat scherm echt gebruikt wordt. Wil je wél één dubbelklikbaar bestand
+voor een USB-stick of `file://`, gebruik dan `npm run build`.
 
-**Menu bewerken op Vercel:** een statische host heeft geen schrijfbare schijf, dus
-`/api/menu` bestaat daar niet. De Menu Maker (toets `M`) bewaart wijzigingen
-automatisch in `localStorage` van die browser. Met **⤓ Export** download je
-`menu.json`; vervang daarmee `public/menu.json` en deploy opnieuw om de wijziging
-voor iedereen door te voeren.
+**Wijzigen op Vercel:** een statische host heeft geen schrijfbare schijf. Pas
+`public/menu.json` in de repo aan en deploy opnieuw. Er is geen browser-opslag meer
+waar een wijziging "achterblijft" — wat in `menu.json` staat, is wat iedereen ziet.
+
+## Configuratie — alles in menu.json
+
+`public/menu.json` is de enige bron van waarheid. Alles wat vroeger via het
+instellingenpaneel of `localStorage` ging, staat nu onder `profiles.<apparaat>`:
+
+```json
+{
+  "profiles": {
+    "ipad": {
+      "layout": "auto",
+      "textScale": 1,
+      "rotationSeconds": 20,
+      "background": "smoke",
+      "bgSpeed": 1,
+      "bgGain": 1,
+      "showIllustration": true,
+      "showMenuButton": true,
+      "menuButtonLabel": "",
+      "menuButtonColor": "neon",
+      "menuButtonSize": 1.5,
+      "qrScale": 1,
+      "qrTitle": "",
+      "footerTextScale": 1,
+      "showProductInfo": true,
+      "menuFx": true,
+      "liquidGlass": true,
+      "perfMode": "balanced",
+      "fxGlow": 1,
+      "smokeIntensity": 1,
+      "calm": false,
+      "clouds": "off",
+      "cloudSpeed": 1,
+      "cloudDensity": 1,
+      "cloudTint": "#8fe07a",
+      "theme": "dark",
+      "xmasWeight": 1,
+      "hueShift": 0,
+      "saturation": 1
+    }
+  }
+}
+```
+
+- `layout`: `auto`, `poster`, `board` of `portrait`
+- `background`: `smoke` of `particles`
+- `perfMode`: `full` (alles), `balanced` (standaard) of `light` (zuinig, voor tv/tablet)
+- `theme`: `dark` of `kerst` (slingers, lampjes, sneeuw, ijs en de geanimeerde boom).
+  **Van 1 december t/m 1 januari is het kerstthema automatisch actief**, ook als hier
+  `dark` staat. Buiten die periode geldt deze instelling; `kerst` kan dus ook bewust
+  het hele jaar aan blijven.
+- `calm`: zet de zware animaties op een rustige, statische stand
+- `menuButtonColor`: `neon`, `wit`, `rood`, `oranje`, `blauw` of `paars`
+- `showMenuButton`: toon/verberg de grote wisselknop rechtsonder
+- `showProductInfo`: klik op een menuregel opent de cultivar-uitleg
+
+Ontbrekende velden krijgen automatisch een standaardwaarde (`normalizeMenu`), dus je
+hoeft alleen te zetten wat je wilt afwijken. Na aanpassen: pagina herladen. Voor de
+offline single-file build: opnieuw bouwen.
+
+Instellingen die vroeger in `hd.overrides.v1`, `hd.menu.local` of `hd.device` stonden,
+worden niet meer gelezen — verplaats ze naar `menu.json`.
 
 ## Apparaatprofielen
 
-Drie ingebouwde profielen, te kiezen met de URL (`?device=tv`, `?device=ipad`,
-`?device=mobiel`) of via het instellingenpaneel. Zonder parameter wordt er automatisch
-gedetecteerd op schermformaat en aanraakbaarheid.
+Drie profielen: `tv`, `ipad` en `mobiel`. Kies er een met de URL (`?device=tv`,
+`?device=ipad`, `?device=mobiel`) of laat de app het automatisch detecteren op
+schermformaat en aanraakbaarheid. De waarden van elk profiel staan in `menu.json`.
 
 | Profiel | Layout | Tekst | Auto-wissel | Achtergrond |
 |---|---|---|---|---|
@@ -64,40 +127,15 @@ gedetecteerd op schermformaat en aanraakbaarheid.
 
 ## Bediening
 
-- **Knoppenbalk onderin** (verdwijnt na 7 s zonder aanraking): Menukaart/Drankenkaart,
-  achtergrond wisselen (rook ↔ vonken), layout wisselen, volledig scherm,
-  **Menu Maker** (potlood), instellingen.
-- **Instellingenpaneel**: logo 2 s ingedrukt houden (of toets `S`) — profiel, layout,
-  lettergrootte, achtergrond, rook-snelheid, auto-wissel, illustratie; per apparaat
-  opgeslagen in localStorage, `menu.json` blijft de standaard.
-- **Sneltoetsen**: `M` Menu Maker, `S` instellingen, `F` volledig scherm,
-  `←`/`→` kaart wisselen.
+Er is geen beheer-UI meer. De enige knop op het scherm is de grote **wisselknop**
+rechtsonder (Show drinks menu ↔ Show weed menu), aan/uit via `showMenuButton` in
+`menu.json`. Volledig scherm doe je met de browser zelf (F11 of iOS: "Zet op
+beginscherm").
 
-## Menu bewerken (Menu Maker)
-
-De makkelijkste route: open de app en druk op **`M`** (of het **potlood-je** in de balk).
-Je krijgt een editor waarin je alles wijzigt — de kaart erachter verandert meteen mee:
-
-- **Kaarten**: naam, kaart-type, secties (naam/eenheid/kolom), items met
-  naam, subtekst, prijs, kleurstip (g/o/r), 🏆, vlaggetje en kop-regel; toevoegen,
-  verwijderen en herschikken (▲▼).
-- **Legenda**: soorten (Sativa/Indica/Hybrid) met kleur en tekst, plus het
-  "Only pure joints"-zinnetje.
-- **Onderkant**: footer-regels (Instagram/e-mail).
-- **Instellingen**: illustratie-bestanden en alle apparaatprofielen
-  (rotatie, achtergrond, snelheid, tekstgrootte, layout).
-
-Klaar? **💾 Opslaan** — dan wordt `public/menu.json` op schijf geschreven. Andere schermen
-die op dezelfde server wijzen (bijv. de TV via `http://<lan-ip>:5173`) vullen zichzelf
-direct bij; F5 is daar niet meer nodig. Tijdens bewerken staat auto-wissel stil.
-
-Zonder opslag-server (file:// of USB-stick): **⤓ Export** downloadt `menu.json`,
-**⤒ Import** leest zo'n bestand weer in.
-
-## Prijzen en items aanpassen (handmatig)
+## Prijzen en items aanpassen
 
 Alles staat in **`public/menu.json`** — een overzichtelijk JSON-bestand dat je ook
-rechtstrekijk in een teksteditor kunt aanpassen. Lege velden mag je weglaten.
+rechtstreeks in een teksteditor kunt aanpassen. Lege velden mag je weglaten.
 
 ```json
 { "name": "AMNESIA", "price": "11.00", "dot": "g", "trophy": true, "flag": "us", "sub": "(BIJSCHRIFT)" }
@@ -106,49 +144,43 @@ rechtstrekijk in een teksteditor kunt aanpassen. Lege velden mag je weglaten.
 - `dot`: `"g"` groen / `"o"` oranje / `"r"` rood (leeg = geen stip)
 - sectie: `{ "name": "WEED", "unit": "1.0 GR", "col": 1, "weights": [1, 2, 5] }` —
   `col` = kolom in de poster-layout (1..3), in de gestapelde layout geldt de
-  documentvolgorde. `weights` zet gramkolommen naast de 1-gramprijs (zie hieronder)
+  documentvolgorde. `weights` zet gramkolommen naast de 1-gramprijs
 - `group: true` maakt een koptekst-regel zonder prijs (bijv. COFFEE, TEA)
 - `sub: "NEW!"` rendert als neon-badge in plaats van losse subtekst
-- profiel-waarden (`profiles`) en footer-teksten (`footer`) staan ook in dit bestand
+- footer-teksten (`footer`) staan ook in dit bestand; een kaart kan een eigen
+  `footer` hebben, anders valt hij terug op de centrale footer
 
 Aanpassen → pagina herladen. Geen rebuild nodig. (Oudere setups met alleen
 `public/config.xml` blijven werken: die wordt gelezen zodra `menu.json` ontbreekt.)
 
-- **Footer per kaart**: elke kaart heeft een eigen footer (Menu Maker → *Onderkant*).
-  Leegmaken = geen footer op die kaart. Zonder eigen footer valt de kaart terug
-  op de centrale footer bovenin `menu.json`.
 - **Past altijd**: is een kaart te lang (bv. drankenkaart op een tv-profiel, of veel
   gramkolommen), dan schaalt de kaartinhoud automatisch terug zodat niets over de
   footer of buiten het scherm loopt.
-- **Gramkolommen**: zet in de Menu Maker (of in `menu.json`) per sectie `weights`,
-  bijvoorbeeld `[1, 2, 5]`. Elk item krijgt dan naast de 1-gramprijs kolommen met
-  2 en 5 gram. De prijs is `prijs × gewicht`, dus zonder enige korting. Eén gewicht
-  of een lege lijst = gewoon één prijs, zoals voorheen. Wil je ook 3 gram, zet dan
-  `[1, 2, 3, 5]` (of klik de 3G-chip aan).
+- **Gramkolommen**: zet per sectie `weights`, bijvoorbeeld `[1, 2, 5]`. Elk item
+  krijgt dan naast de 1-gramprijs kolommen met 2 en 5 gram. De prijs is
+  `prijs × gewicht`, zonder korting. Eén gewicht of een lege lijst = één prijs.
 
 ## Eigen afbeelding als illustratie
 
-De neontekeningen uit de ontwerpfase zijn vervangen door een afbeelding-slot:
-
 1. Zet je afbeelding in `public/`, bijvoorbeeld `illus-weed.png` (menukaart) en
    `illus-drinks.png` (drankenkaart) — PNG/WebP/JPG met transparantie werkt het mooist.
-2. Vul de bestandsnaam in via de **Menu Maker** (toets `M` → *Instellingen*), of in
-   `public/menu.json`:
+2. Vul de bestandsnaam in `public/menu.json` in:
 
    ```json
    "illustrations": { "weed": "illus-weed.png", "drinks": "illus-drinks.png" }
    ```
 
-3. Herlaad. Is het bestand afwezig of fout, dan verdwijnt het slot netjes (geen kapot icoon).
-   De ingebouwde afbeelding `hand-joint.png` blijft in de build beschikbaar — daarom werkt
-   de meegeleverde kaart ook offline.
+3. Herlaad. Is het bestand afwezig of fout, dan verdwijnt het slot netjes (geen kapot
+   icoon). De ingebouwde afbeelding `hand-joint.png` blijft in de build beschikbaar —
+   daarom werkt de meegeleverde kaart ook offline.
 
-**Kerstthema:** staat `theme` op `kerst` (per apparaat in `menu.json` of de Sidebar), dan
-vervangt een geanimeerde **kerstboom** de meegeleverde hand-joint op de weed-kaart; de
-joint-rook valt dan weg. Een eigen illustratie wordt niet vervangen. De kerstlaag zelf is
-uitgebreid met vallende sneeuw in drie lagen, ijskristallen langs de schermrand en sneeuw
-op de kaartkoppen — allemaal in dezelfde WebGL-pass als de slingers en lampjes, dus zonder
-extra canvas of bibliotheek (ook geen GSAP).
+**Kerstthema:** in december en op 1 januari (of als `theme` op `kerst` staat), dan
+vervangt een geanimeerde **kerstboom**
+de meegeleverde hand-joint op de weed-kaart; de joint-rook valt dan weg. Een eigen
+illustratie wordt niet vervangen. De kerstlaag heeft vallende sneeuw in drie lagen,
+ijskristallen langs de schermrand en sneeuw op de kaartkoppen — allemaal in dezelfde
+WebGL-pass als de slingers en lampjes, dus zonder extra canvas of bibliotheek (ook
+geen GSAP).
 
 ## URL-parameters
 
@@ -180,41 +212,35 @@ npm run preview
 ```
 
 Daarna open je op de iPad/TV: `http://<ip-van-deze-pc>:4173` (IP zie je met
-`ipconfig`). In deze modus is alles gewoon live te bewerken: de **Menu Maker** (toets M)
-schrijft in deze servermodus zelfs direct naar `menu.json` — aanpassen → Opslaan → klaar,
-geen rebuild. Hetzelfde geldt voor `npm run dev` op poort 5173.
+`ipconfig`). Wijzigingen in `public/menu.json` worden na een herlaad zichtbaar.
 
 Op een iPad: deel → "Zet op beginscherm" voor fullscreen-kiosk-gebruik.
-
 
 ## Bestanden
 
 ```
-public/menu.json         ← ######## menudata (prijzen, secties, profielen, teksten)
-public/config.xml        ← ........ legacy-config (alleen gelezen als menu.json ontbreekt)
-public/logo.webp         ← ........ het neon-logo (ingekleurd bij laden)
-src/App.jsx              ← ........ status: profiel, layout, kaart, rotatie, instellingen
+public/menu.json         ← enige bron: prijzen, secties, profielen, teksten
+public/config.xml        ← legacy-config (alleen gelezen als menu.json ontbreekt)
+public/logo.webp         ← het neon-logo (ingekleurd bij laden)
+src/App.jsx              ← status: profiel, layout, kaart, rotatie
 src/components/Background.jsx      ← WebGL-rook/-vonken shader
 src/components/NeonLogo.jsx        ← logo dat neon-groen ingekleurd wordt
-src/components/Board.jsx          ← secties, items, prijzen
+src/components/Board.jsx           ← secties, items, prijzen
 src/components/Legend.jsx          ← Sativa/Indica/Hybrid + pure-joints-weetje
 src/components/Footer.jsx          ← Instagram / membership-balk
-src/components/Controls.jsx        ← zwevende bedieningsbalk
-src/components/SettingsPanel.jsx   ← instellingenpaneel (per apparaat)
-src/components/MenuMaker.jsx       ← menu-editor (toets M) — leest/schrijft menu.json
 src/components/IllusImage.jsx      ← slot voor je eigen rechter-afbeelding
-src/config.js                      ← lader (menu.json → config.xml → ingebouwd) + detectie
-vite.config.js                     ← bouwmodes offline/web + opslag-API (/api/menu)
-vercel.json                        ← Vercel: buildcommand, output, caching, SPA-fallback
 src/components/ChristmasTree.jsx   ← geanimeerde boom i.p.v. de joint in kerstthema
+src/config.js                      ← lader (menu.json → config.xml → ingebouwd) + detectie
+vite.config.js                     ← bouwmodes offline/web + API (/api/menu)
+vercel.json                        ← Vercel: buildcommand, output, caching, SPA-fallback
 ```
 
 ## Tips voor iPad / TV (kiosk-gebruik)
 
 - Safari: **Delen → Zet op beginscherm** → opent fullscreen als app.
-- `F` of de scherm-knop = volledig scherm (op iOS niet in Safari ondersteund; zet op
-  beginscherm voor de fullscreen-ervaring).
+- Volledig scherm: F11 op desktop; op iOS via "Zet op beginscherm".
 - Het scherm blijft wakker zolang de pagina op de voorgrond staat (Wake Lock, waar
   ondersteund).
-- Prijzen bijwerken terwijl de TV draait: laptop open → `M` → wijzigen → 💾 Opslaan.
-  De TV (via het LAN-adres van dezelfde server) verandert vanzelf mee.
+- Prijzen bijwerken terwijl de TV draait: `public/menu.json` aanpassen, pagina
+  herladen. Staat de TV op dezelfde `npm run dev`/`preview`-server, dan kun je een
+  externe editor ook via `POST /api/menu` schrijven; de TV laadt dan zelf opnieuw.
