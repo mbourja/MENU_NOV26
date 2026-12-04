@@ -112,6 +112,22 @@ Deze kun je per profiel zetten in `public/menu.json`:
 
 Ontbrekende velden krijgen automatisch een standaardwaarde.
 
+## Traag op tablet of tv?
+
+Standaard staan `tv` en `ipad` op `perfMode: "light"` — dat is al de zuinigste stand:
+28 fps, lagere resoluties en geen zware CSS-lagen. Extra knoppen voor snelheid:
+
+- `liquidGlass: false` + `menuFx: true` (nu de standaard): de dure WebGL-lens
+  vervangen door de goedkopere glas-platen. Vrijwel hetzelfde uiterlijk.
+- `bgSpeed` omlaag (bijv. `1` i.p.v. `4`) — verandert alleen de snelheid van de rook,
+  niet de kwaliteit.
+- `menuFx: false`, `showIllustration: false`, `calm: true` — steeds minder lagen.
+- `clouds: "off"` (al de standaard) houdt de wolkenlaag uit.
+
+De JS/CSS zijn al geminified; de tijd gaat niet naar download maar naar de
+WebGL-shaders en compositing. Daarom helpen bovenstaande instellingen, niet
+"nog kleiner minifyen".
+
 ## Kerst
 
 Van **1 december t/m 1 januari** is het kerstthema automatisch actief — ook als

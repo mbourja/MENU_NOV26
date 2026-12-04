@@ -41,7 +41,7 @@ float vnoise(vec2 p) {
 
 float fbm(vec2 p) {
   float v = 0.0, a = 0.5;
-  for (int i = 0; i < 6; i++) {
+  for (int i = 0; i < FBM_OCTAVES; i++) {
     v += a * vnoise(p);
     p *= 2.03;
     a *= 0.53;
@@ -164,6 +164,9 @@ export default function Background({ mode = 0, speed = 1, gain = 1, perf }) {
   const retried = useRef(0)
   const target = useRef({ mode, speed, gain, perf })
   target.current = { mode, speed, gain, perf }
+  // hoeveel ruis-octaven de shader berekent: light/balanced zien geen verschil
+  // (de bovenste octaven wegen < 0.08), maar kosten op een tablet wél frames
+  const perfMode = (perf || {}).mode || 'balanced'
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -182,8 +185,10 @@ export default function Background({ mode = 0, speed = 1, gain = 1, perf }) {
     }
     retried.current = 0
 
+    const octaves = perfMode === 'light' ? 4 : perfMode === 'balanced' ? 5 : 6
+    const fragSrc = FRAG_SRC.replace('FBM_OCTAVES', String(octaves))
     const vs = compile(gl, gl.VERTEX_SHADER, VERT_SRC)
-    const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG_SRC)
+    const fs = compile(gl, gl.FRAGMENT_SHADER, fragSrc)
     if (!vs.sh || !fs.sh) {
       console.error('[bg] shader-feil:', fs.log || vs.log)
       canvas.style.display = 'none'
@@ -306,7 +311,7 @@ export default function Background({ mode = 0, speed = 1, gain = 1, perf }) {
         gl.getExtension('WEBGL_lose_context')?.loseContext()
       }
     }
-  }, [epoch])
+  }, [epoch, perfMode])
 
   return <canvas key={epoch} ref={canvasRef} className="bg-canvas" aria-hidden="true" />
 }

@@ -182,8 +182,9 @@ export default function Clouds({
     const uTint = gl.getUniformLocation(prog, 'uTint')
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-      const maxW = 2000
+      const p = target.current.perf || {}
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5) * (p.smokeDpr ?? 0.68)
+      const maxW = p.bgMaxW ?? 1600
       let w = window.innerWidth * dpr
       let h = window.innerHeight * dpr
       if (w > maxW) {

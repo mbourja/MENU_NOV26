@@ -57,10 +57,11 @@ float fbm(vec2 p) {
 vec3 bulb(vec2 frag, vec2 pos, float r, vec3 col, float phase) {
   float d = length(frag - pos);
   float core = smoothstep(r, r * 0.45, d);
-  float halo = smoothstep(r * 2.6, r * 0.6, d);
-  float tw = 0.70 + 0.30 * sin(uTime * 1.7 + phase);
+  float halo = smoothstep(r * 2.2, r * 0.6, d);
+  float tw = 0.74 + 0.26 * sin(uTime * 1.5 + phase);
   if (uCalm > 0.5) tw = 1.0;
-  return col * (core * 1.0 + halo * 0.20) * tw;
+  // kleinere kern, rustigere gloed: minder druk op de kaart
+  return col * (core * 0.92 + halo * 0.12) * tw;
 }
 
 // ---- sneeuwvlok: één cel per rooster, zacht heen en weer, eigen tempo ----
@@ -105,46 +106,55 @@ void main() {
 
     float seed = hash(lo * 0.013);
 
+    // lampgrootte schaalt met de KORTE zijde, zodat een lage sectie
+    // (EDIBLES) niet met reuzenlampen komt te zitten
+    float R = clamp(min(r.z, r.w) * 0.016, 1.9, 5.5) * (0.8 + 0.3 * W);
+    // dicht tegen de rand, zodat de lampjes bij de box horen en niet los
+    // in de ruimte ernaast zweven
+    float off = R * 0.9;
+
+    // Alles wat we tekenen zit in een smalle band rond de kaart. Pixels
+    // daarbuiten (en pixels in een ándere kaart) eerst weggooien: anders
+    // loopt de lampenlus hier honderden keren per pixel, ook op plekken
+    // waar nooit iets getekend wordt. Dat was de hoofdreden van de
+    // traagheid op tablets/tv's in de kerstperiode.
+    float outside = max(abs(frag.x - (lo.x + hi.x) * 0.5) - r.z * 0.5,
+                        abs(frag.y - (lo.y + hi.y) * 0.5) - r.w * 0.5);
+    if (outside > off + r.w * 0.22 + R * 3.0) continue;
+
     // sneeuw op de bovenrand van de kaart (buiten de inhoud, dus de tekst
     // blijft scherp en leesbaar)
     float capX = smoothstep(lo.x, lo.x + 6.0, frag.x) *
                  smoothstep(hi.x, hi.x - 6.0, frag.x);
-    float cap = smoothstep(3.0, 0.0, abs(frag.y - hi.y - 1.0)) * capX;
-    acc += vec3(0.90, 0.97, 1.0) * cap * 0.30;
+    float cap = smoothstep(1.5, 0.0, abs(frag.y - hi.y - 0.5)) * capX;
+    acc += vec3(0.90, 0.97, 1.0) * cap * 0.08;
 
-    // lampgrootte schaalt met de KORTE zijde, zodat een lage sectie
-    // (EDIBLES) niet met reuzenlampen komt te zitten
-    float R = clamp(min(r.z, r.w) * 0.016, 1.9, 5.5) * (0.8 + 0.3 * W);
-
-    // ---- slinger bóven de sectiekop ----
-    // niet hoger dan 12% van de kaarthoogte, anders raakt hij de sectie
-    // erboven (dat ging mis bij EDIBLES onder HASH)
-    float arcH = min(R * 5.2, r.w * 0.10) ;
+    // ---- slinger: ligt OP de bovenrand van de box. Slechts een heel flauwe
+    // buiging (max ~3 px), geen zwevende boog boven de kaart. ----
+    float arcH = min(R * 0.8, r.w * 0.012);
     float gx = frag.x - lo.x;
-    if (gx > -R && gx < r.z + R && frag.y > hi.y - 1.0 && frag.y < hi.y + arcH * 2.0) {
-      float count = max(2.0, floor(r.z / (R * 9.0)));
-      float seg = r.z / count;
-      float u = fract(gx / seg);
-      float arc = hi.y + R * 0.65 + arcH * sin(u * 3.14159);
-
-      float thick = R * (0.26 + 0.18 * W);
+    if (gx > -R && gx < r.z + R && frag.y > hi.y - 1.0 && frag.y < hi.y + arcH + R * 2.0) {
+      float u = clamp(gx / r.z, 0.0, 1.0);
+      float arc = hi.y + 1.0 + arcH * sin(u * 3.14159);
+      float thick = R * (0.20 + 0.10 * W);
       float strand = smoothstep(thick, 0.0, abs(frag.y - arc));
-      vec3 gCol = mix(vec3(0.06, 0.34, 0.10), vec3(0.24, 0.78, 0.22),
-                      sin(u * 16.0 + uTime * 0.35) * 0.5 + 0.5);
-      acc += gCol * strand * 0.72;
+      vec3 gCol = mix(vec3(0.08, 0.34, 0.12), vec3(0.26, 0.72, 0.24),
+                      sin(u * 8.0 + uTime * 0.25) * 0.5 + 0.5);
+      acc += gCol * strand * 0.85;
 
-      // kerstbal in het midden van elk boogje
-      float cell = floor(gx / seg);
-      vec2 orb = vec2(lo.x + (cell + 0.5) * seg, hi.y + R * 0.65 + arcH);
+      // een paar ballen op gelijke afstand langs die ene boog (max 5)
+      float balls = clamp(floor(r.z / 110.0), 2.0, 5.0);
+      float cell = min(floor(u * balls), balls - 1.0);
+      float cu = (cell + 0.5) / balls;
+      vec2 orb = vec2(lo.x + cu * r.z, hi.y + 1.0 + arcH * sin(cu * 3.14159));
       float pick = fract(seed + cell * 0.61 + 0.2);
       vec3 oc = pick < 0.45 ? cRed : pick < 0.75 ? cGold : cWhite;
-      acc += bulb(frag, orb, R * 0.95, oc, cell * 2.3);
+      acc += bulb(frag, orb, R * 0.85, oc, cell * 2.3);
     }
 
-    // ---- lampjes langs de buitenrand ----
-    float off = R * 1.5;
+    // ---- lampjes langs de buitenrand: ruimer uit elkaar, dus minder lichtjes ----
     float perim = 2.0 * r.z + 2.0 * r.w;
-    float sp = R * (5.0 + 1.4 * W);
+    float sp = R * (9.0 + 2.0 * W);
     // nooit meer lampen dan MAXLAMP: spreid ze dan verder uit
     if (perim / sp > float(MAXLAMP)) sp = perim / float(MAXLAMP);
     if (sp < 4.0) sp = 4.0;
@@ -180,10 +190,10 @@ void main() {
   // ---------- sneeuw: drie lagen met diepte ----------
   vec2 uv = frag / uRes;
   float aspect = uRes.x / uRes.y;
-  float s1 = snowLayer(uv, aspect, 11.0, 0.055, 3.7, 0.085);
-  float s2 = snowLayer(uv, aspect, 19.0, 0.095, 11.2, 0.060);
-  float s3 = snowLayer(uv, aspect, 31.0, 0.150, 27.9, 0.042);
-  acc += vec3(0.90, 0.97, 1.0) * (s1 * 0.42 + s2 * 0.62 + s3 * 0.82) * 0.55;
+  float s1 = snowLayer(uv, aspect, 9.0, 0.055, 3.7, 0.105);
+  float s2 = snowLayer(uv, aspect, 15.0, 0.095, 11.2, 0.078);
+  float s3 = snowLayer(uv, aspect, 25.0, 0.150, 27.9, 0.055);
+  acc += vec3(0.90, 0.97, 1.0) * (s1 * 0.42 + s2 * 0.62 + s3 * 0.82) * 0.48;
 
   // ---------- ijs op de schermranden (alleen daar rekenen) ----------
   float edge = min(min(uv.x, 1.0 - uv.x) * aspect, min(uv.y, 1.0 - uv.y));
@@ -301,7 +311,10 @@ export default function ChristmasFx({ active = false, calm = false, weight = 1, 
     }
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      // zelfde frame-budget als de andere sfeerlagen: light = 0.5× smokeDpr,
+      // dus op een tablet/tv vier keer minder pixels dan voorheen
+      const p = target.current.perf || {}
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5) * (p.smokeDpr ?? 0.68)
       canvas.width = Math.max(1, Math.round(window.innerWidth * dpr))
       canvas.height = Math.max(1, Math.round(window.innerHeight * dpr))
       gl.viewport(0, 0, canvas.width, canvas.height)

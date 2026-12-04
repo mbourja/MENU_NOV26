@@ -102,10 +102,12 @@ void main() {
     spec += exp(-dot(cq, cq) * 5.0) * 0.28;
 
     // ===== neon rand + zachte halo rond de kaart =====
-    float line = smoothstep(2.8, 0.0, abs(d + 1.2));
-    float halo = smoothstep(38.0, 0.0, max(d, 0.0));
-    float glow = (line * 0.60 + halo * halo * 0.26) * shimmer * breathe * uGlow;
-    vec3 neon = vec3(0.50, 1.0, 0.30);
+    // heel subtiele rand: eerder een fijne contour dan een dikke groene
+    // neon-gloed rond elke kaart (dat gaf boxen een "dubbele" rand)
+    float line = smoothstep(1.8, 0.0, abs(d + 0.6));
+    float halo = smoothstep(22.0, 0.0, max(d, 0.0));
+    float glow = (line * 0.16 + halo * halo * 0.05) * shimmer * breathe * uGlow;
+    vec3 neon = vec3(0.62, 0.94, 0.50);
 
     // over-compositie: 1) glas-tint, 2) glans + bevel, 3) neon
     float aT = clamp(tintA, 0.0, 0.72);
