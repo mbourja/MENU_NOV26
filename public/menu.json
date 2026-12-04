@@ -127,6 +127,20 @@
     "qr": "qr-review.jpg",
     "qrText": "SHARE YOUR EXPERIENCE"
   },
+  "footer": {
+    "socials": [
+      {
+        "icon": "instagram",
+        "l1": "FOLLOW US",
+        "l2": "@HAPPYDAYSAMSTERDAM"
+      },
+      {
+        "icon": "mail",
+        "l1": "MEMBERSHIP & QUESTIONS",
+        "l2": "HAPPYDAYSMEMBERS@GMAIL.COM"
+      }
+    ]
+  },
   "cards": [
     {
       "id": "menu",
@@ -508,6 +522,20 @@
         1,
         1
       ],
+      "footer": {
+        "socials": [
+          {
+            "icon": "instagram",
+            "l1": "FOLLOW US",
+            "l2": "@HAPPYDAYSAMSTERDAM"
+          },
+          {
+            "icon": "mail",
+            "l1": "MEMBERSHIP & QUESTIONS",
+            "l2": "HAPPYDAYSMEMBERS@GMAIL.COM"
+          }
+        ]
+      },
       "sections": [
         {
           "name": "JUICES",
@@ -932,35 +960,7 @@
             }
           ]
         }
-      ],
-      "footer": {
-        "socials": [
-          {
-            "icon": "instagram",
-            "l1": "FOLLOW US",
-            "l2": "@HAPPYDAYSAMSTERDAM"
-          },
-          {
-            "icon": "mail",
-            "l1": "MEMBERSHIP & QUESTIONS",
-            "l2": "HAPPYDAYSMEMBERS@GMAIL.COM"
-          }
-        ]
-      }
+      ]
     }
-  ],
-  "footer": {
-    "socials": [
-      {
-        "icon": "instagram",
-        "l1": "FOLLOW US",
-        "l2": "@HAPPYDAYSAMSTERDAM"
-      },
-      {
-        "icon": "mail",
-        "l1": "MEMBERSHIP & QUESTIONS",
-        "l2": "HAPPYDAYSMEMBERS@GMAIL.COM"
-      }
-    ]
-  }
+  ]
 }

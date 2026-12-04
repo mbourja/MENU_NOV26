@@ -166,6 +166,20 @@ Error generating stack: `+l.message+`
     "qr": "qr-review.jpg",
     "qrText": "SHARE YOUR EXPERIENCE"
   },
+  "footer": {
+    "socials": [
+      {
+        "icon": "instagram",
+        "l1": "FOLLOW US",
+        "l2": "@HAPPYDAYSAMSTERDAM"
+      },
+      {
+        "icon": "mail",
+        "l1": "MEMBERSHIP & QUESTIONS",
+        "l2": "HAPPYDAYSMEMBERS@GMAIL.COM"
+      }
+    ]
+  },
   "cards": [
     {
       "id": "menu",
@@ -547,6 +561,20 @@ Error generating stack: `+l.message+`
         1,
         1
       ],
+      "footer": {
+        "socials": [
+          {
+            "icon": "instagram",
+            "l1": "FOLLOW US",
+            "l2": "@HAPPYDAYSAMSTERDAM"
+          },
+          {
+            "icon": "mail",
+            "l1": "MEMBERSHIP & QUESTIONS",
+            "l2": "HAPPYDAYSMEMBERS@GMAIL.COM"
+          }
+        ]
+      },
       "sections": [
         {
           "name": "JUICES",
@@ -971,37 +999,9 @@ Error generating stack: `+l.message+`
             }
           ]
         }
-      ],
-      "footer": {
-        "socials": [
-          {
-            "icon": "instagram",
-            "l1": "FOLLOW US",
-            "l2": "@HAPPYDAYSAMSTERDAM"
-          },
-          {
-            "icon": "mail",
-            "l1": "MEMBERSHIP & QUESTIONS",
-            "l2": "HAPPYDAYSMEMBERS@GMAIL.COM"
-          }
-        ]
-      }
+      ]
     }
-  ],
-  "footer": {
-    "socials": [
-      {
-        "icon": "instagram",
-        "l1": "FOLLOW US",
-        "l2": "@HAPPYDAYSAMSTERDAM"
-      },
-      {
-        "icon": "mail",
-        "l1": "MEMBERSHIP & QUESTIONS",
-        "l2": "HAPPYDAYSMEMBERS@GMAIL.COM"
-      }
-    ]
-  }
+  ]
 }
 `))}catch(a){throw console.error("[config] geen configuratie beschikbaar",a),a}}const Be=(a,m)=>{const s=parseFloat(a);return Number.isFinite(s)?s:m};function $o(a){const m=a&&typeof a=="object"?a:{},s={};m.__help&&(s.__help=String(m.__help)),s.profiles={};for(const[f,v]of Object.entries(m.profiles||{}))s.profiles[f]={id:f,layout:v.layout||"auto",textScale:Be(v.textScale,1),fontFamily:String(v.fontFamily||"Poppins"),rotationSeconds:Be(v.rotationSeconds??v.rotation,0),background:v.background||"smoke",bgSpeed:Be(v.bgSpeed,1),bgGain:Be(v.bgGain,1),showIllustration:v.showIllustration!==!1&&v.illustrations!=="no",showMenuButton:v.showMenuButton!==!1,menuButtonLabel:String(v.menuButtonLabel||""),menuButtonColor:String(v.menuButtonColor||"neon"),menuButtonSize:Be(v.menuButtonSize,1.5),qrScale:Be(v.qrScale,1),qrTitle:String(v.qrTitle||""),footerTextScale:Be(v.footerTextScale,1),showProductInfo:v.showProductInfo!==!1,menuFx:v.menuFx!==!1,liquidGlass:v.liquidGlass!==!1,perfMode:["full","balanced","light"].includes(v.perfMode)?v.perfMode:"balanced",fxGlow:Be(v.fxGlow,1),smokeIntensity:Be(v.smokeIntensity,1),calm:!!v.calm,clouds:["off","band","full"].includes(v.clouds)?v.clouds:"off",cloudSpeed:Be(v.cloudSpeed,1),cloudDensity:Be(v.cloudDensity,1),cloudTint:String(v.cloudTint||"#8fe07a"),theme:v.theme==="kerst"?"kerst":"dark",xmasWeight:Be(v.xmasWeight,1),hueShift:Be(v.hueShift,0),saturation:Be(v.saturation,1)};if(Object.keys(s.profiles).length||(s.profiles.ipad={id:"ipad",layout:"auto",textScale:1,rotationSeconds:20,background:"smoke",bgSpeed:1,bgGain:1,showIllustration:!0}),s.legend={strains:(m.legend&&m.legend.strains?m.legend.strains:[]).map(f=>({name:String(f.name||""),color:String(f.color||"grn"),text:String(f.text||"")})),note:String(m.legend&&m.legend.note||"")},s.illustrations={weed:String(m.illustrations&&m.illustrations.weed||""),drinks:String(m.illustrations&&m.illustrations.drinks||""),qr:String(m.illustrations&&m.illustrations.qr||""),qrText:String(m.illustrations&&m.illustrations.qrText||"")},s.cards=(Array.isArray(m.cards)?m.cards:[]).map((f,v)=>{const E={id:String(f.id||`kaart${v+1}`),label:String(f.label||"Kaart"),type:f.type==="drinks"?"drinks":"weed",legend:!!f.legend,headerLayout:f.headerLayout==="centered"?"centered":"default",colWidths:Array.isArray(f.colWidths)&&f.colWidths.length===3?f.colWidths.map(k=>Math.min(3,Math.max(.4,Be(k,1)))):[1,1,1],sections:(Array.isArray(f.sections)?f.sections:[]).map(k=>({name:String(k.name||""),unit:String(k.unit||""),col:Math.min(3,Math.max(1,Math.round(Be(k.col,1)))),fontSize:Be(k.fontSize,1),weights:(Array.isArray(k.weights)?k.weights:[]).map(C=>Be(C,0)).filter(C=>C>0).filter((C,_,L)=>L.indexOf(C)===_).sort((C,_)=>C-_),items:(Array.isArray(k.items)?k.items:[]).map(C=>({name:String(C.name||""),price:C.price!=null?String(C.price):"",dot:C.dot?String(C.dot):"",sub:C.sub?String(C.sub):"",trophy:!!C.trophy,flag:C.flag?String(C.flag):"",group:!!C.group}))}))};if(f&&typeof f=="object"&&"footer"in f){const k=f.footer&&typeof f.footer=="object"?f.footer.socials:null;E.footer={socials:(Array.isArray(k)?k:[]).map(C=>({icon:String(C.icon||"instagram"),l1:String(C.l1??C.line1??""),l2:String(C.l2??C.line2??"")}))}}return E}),!s.cards.length)throw new Error("geen kaarten gevonden in de configuratie");return s.footer={socials:(m.footer&&m.footer.socials?m.footer.socials:[]).map(f=>({icon:String(f.icon||"instagram"),l1:String(f.l1??f.line1??""),l2:String(f.l2??f.line2??"")}))},s}function vd(a){const m=new DOMParser().parseFromString(a,"application/xml");if(m.querySelector("parsererror"))throw new Error("config.xml: parsefout");const s=(N,R=m)=>Array.from(R.querySelectorAll(N)),f=(N,R,A="")=>N.getAttribute(R)??A,v={};for(const N of s("profiles > profile"))v[f(N,"id")]={id:f(N,"id"),layout:f(N,"layout","auto"),textScale:parseFloat(f(N,"textScale","1"))||1,rotationSeconds:parseFloat(f(N,"rotation","0"))||0,background:f(N,"background","smoke"),bgSpeed:parseFloat(f(N,"bgSpeed","1"))||1,bgGain:parseFloat(f(N,"bgGain","1"))||1,showIllustration:f(N,"illustrations","yes")!=="no"};const E=m.querySelector("legend"),k={strains:E?s("strain",E).map(N=>({name:f(N,"name"),color:f(N,"color"),text:N.textContent.trim()})):[],note:E?.querySelector("note")?.textContent.trim()||""},C=m.querySelector("illustrations"),_={weed:C?.getAttribute("weed")||"",drinks:C?.getAttribute("drinks")||""},L=s("cards > card").map(N=>({id:f(N,"id","card"),label:f(N,"label","Kaart"),type:f(N,"type","weed"),legend:f(N,"legend")==="yes",sections:s("section",N).map(R=>({name:f(R,"name"),unit:f(R,"unit"),col:parseInt(f(R,"col","1"),10)||1,weights:(f(R,"weights")||"").split(/[, ]+/).map(A=>parseFloat(A)).filter(A=>Number.isFinite(A)&&A>0),items:s("item",R).map(A=>({name:f(A,"name"),price:f(A,"price"),dot:f(A,"dot"),sub:f(A,"sub"),trophy:A.hasAttribute("trophy"),flag:f(A,"flag"),group:A.hasAttribute("group")}))}))})),c={socials:s("footer > social").map(N=>({icon:f(N,"icon","instagram"),l1:f(N,"line1"),l2:f(N,"line2")}))};if(!L.length||!Object.keys(v).length)throw new Error("config.xml: leeg of ongeldig");return $o({profiles:v,legend:k,illustrations:_,cards:L,footer:c})}const yd=["tv","ipad","mobiel"];function wd(){const a=window.innerWidth,m=window.innerHeight,s=a/Math.max(1,m),f=window.matchMedia("(pointer: coarse)").matches;return!xd()&&s>1.35&&a>=Sd?"tv":f&&Math.min(a,m)<=560?"mobiel":"ipad"}const Sd=1500,xd=()=>window.matchMedia("(pointer: fine)").matches||window.matchMedia("(hover: hover)").matches;function kd(){try{const a=new URLSearchParams(window.location.search).get("device");if(a&&yd.includes(a))return a}catch{}return wd()}function Ed(a,m){return a!=="auto"?a:m>1.05?"poster":"portrait"}function Du(a=new Date){const m=a.getMonth()+1;return m===12||m===1&&a.getDate()===1}const bu={full:{mode:"full",maxFps:0,bgDpr:1.5,bgMaxW:2200,smokeDpr:.85,glassResolution:1.6,glassEveryNth:1,heavyCss:!0},balanced:{mode:"balanced",maxFps:45,bgDpr:1.25,bgMaxW:1600,smokeDpr:.68,glassResolution:1.25,glassEveryNth:2,heavyCss:!0},light:{mode:"light",maxFps:28,bgDpr:1,bgMaxW:1280,smokeDpr:.5,glassResolution:1,glassEveryNth:3,heavyCss:!1}};function Uu(a){return bu[a]||bu.balanced}function zr(a){if(!a||a<=0)return()=>!0;const m=1e3/a-1.5;let s=-1e9;return f=>f-s<m?!1:(s=f,!0)}const Rd=`
 attribute vec2 a_pos;
