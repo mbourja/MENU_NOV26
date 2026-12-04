@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build --mode offline",
+    "build:web": "vite build --mode web",
     "preview": "vite preview --host"
   },
   "dependencies": {

@@ -15,17 +15,40 @@ Op een ander apparaat (iPad/TV/mobiel) in hetzelfde wifi-netwerk: `npm run dev` 
 LAN-adres zien, bijvoorbeeld `http://192.168.1.50:5173` — open dat in de browser van dat
 apparaat.
 
-Productie-build (snel en offline geschikt):
+Productie-build — twee modes, zelfde styling en functionaliteit:
 
 ```powershell
-npm run build      # maakt de map dist/
-npm run preview    # serveert dist/ op het netwerk
+npm run build       # offline: één bestand dist/index.html (USB-stick, file://)
+npm run build:web   # web/Vercel: aparte gehashte assets in dist/
+npm run preview     # serveert dist/ op het netwerk
 ```
 
 > Let op: open de app via `http://...` (niet via `file://…`), anders kan `menu.json` niet
 > geladen worden (browserbeveiliging). De app vangt dat af met een ingebouwde kopie van de
 > configuratie (bij de build automatisch uit `menu.json` gehaald), maar de server-route is
 > de bedoelde manier.
+
+## Deployen naar Vercel
+
+1. Zet de repo op GitHub/GitLab en importeer hem in Vercel.
+2. `vercel.json` regelt de rest: framework `vite`, buildcommand `npm run build:web`,
+   outputmap `dist/`. Geen environment variables nodig.
+3. Klik **Deploy** — daarna staat de kaart op je `*.vercel.app`-domein (eigen domein
+   of `vercel --prod` werkt uiteraard ook).
+
+De web-build is de snelle variant voor het web: JS, CSS, fonts en afbeeldingen zijn
+aparte bestanden met een hash in de naam. Die mogen lang gecachet worden (zie de
+`Cache-Control`-header in `vercel.json`), zodat een volgend bezoek bijna niets
+opnieuw hoeft te downloaden. De grote illustratie wordt niet meer als base64 in
+het HTML-document geplakt, en de zware `liquid-gl`-lib wordt alleen geladen als
+het glaseffect op dat scherm echt gebruikt wordt. Wil je wél één dubbelklikbaar
+bestand voor een USB-stick of `file://`, gebruik dan `npm run build`.
+
+**Menu bewerken op Vercel:** een statische host heeft geen schrijfbare schijf, dus
+`/api/menu` bestaat daar niet. De Menu Maker (toets `M`) bewaart wijzigingen
+automatisch in `localStorage` van die browser. Met **⤓ Export** download je
+`menu.json`; vervang daarmee `public/menu.json` en deploy opnieuw om de wijziging
+voor iedereen door te voeren.
 
 ## Apparaatprofielen
 
@@ -120,6 +143,13 @@ De neontekeningen uit de ontwerpfase zijn vervangen door een afbeelding-slot:
    De ingebouwde afbeelding `hand-joint.png` blijft in de build beschikbaar — daarom werkt
    de meegeleverde kaart ook offline.
 
+**Kerstthema:** staat `theme` op `kerst` (per apparaat in `menu.json` of de Sidebar), dan
+vervangt een geanimeerde **kerstboom** de meegeleverde hand-joint op de weed-kaart; de
+joint-rook valt dan weg. Een eigen illustratie wordt niet vervangen. De kerstlaag zelf is
+uitgebreid met vallende sneeuw in drie lagen, ijskristallen langs de schermrand en sneeuw
+op de kaartkoppen — allemaal in dezelfde WebGL-pass als de slingers en lampjes, dus zonder
+extra canvas of bibliotheek (ook geen GSAP).
+
 ## URL-parameters
 
 - `?device=tv|ipad|mobiel` — forceer een profiel
@@ -174,7 +204,9 @@ src/components/SettingsPanel.jsx   ← instellingenpaneel (per apparaat)
 src/components/MenuMaker.jsx       ← menu-editor (toets M) — leest/schrijft menu.json
 src/components/IllusImage.jsx      ← slot voor je eigen rechter-afbeelding
 src/config.js                      ← lader (menu.json → config.xml → ingebouwd) + detectie
-vite.config.js                     ← single-file-build + opslag-API (/api/menu)
+vite.config.js                     ← bouwmodes offline/web + opslag-API (/api/menu)
+vercel.json                        ← Vercel: buildcommand, output, caching, SPA-fallback
+src/components/ChristmasTree.jsx   ← geanimeerde boom i.p.v. de joint in kerstthema
 ```
 
 ## Tips voor iPad / TV (kiosk-gebruik)

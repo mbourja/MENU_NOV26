@@ -22,6 +22,7 @@ import ProductLightbox from './components/ProductLightbox.jsx'
 import { productInfo } from './data/strains.js'
 import { perfPreset } from './lib/perf.js'
 import IllusImage, { JointSmokeOverlay } from './components/IllusImage.jsx'
+import ChristmasTreeIllus from './components/ChristmasTree.jsx'
 import handJoint from './assets/hand-joint.png'
 import qrReview from './assets/qr-review.jpg'
 
@@ -483,6 +484,10 @@ export default function App() {
   const smokeIntensity = profile.smokeIntensity ?? 1
   const cloudsMode = profile.clouds || 'off'
   const isXmas = profile.theme === 'kerst'
+  // In kerstthema staat de geanimeerde boom op de plek van de meegeleverde
+  // hand-joint (alleen op de weed-kaart). Een eigen illustratie blijft
+  // gerespecteerd — die vervangen we niet.
+  const treeMode = isXmas && !isDrinks && (illName === 'hand-joint.png' || !illName)
   const perf = perfPreset(profile.perfMode)
 
   return (
@@ -495,13 +500,14 @@ export default function App() {
           density={profile.cloudDensity ?? 1}
           tint={profile.cloudTint || '#8fe07a'}
           calm={calm}
+          perf={perf}
         />
       )}
       <div className="fx-vignette" aria-hidden="true" />
       <div className="fx-noise" aria-hidden="true" />
       {/* rook van de joint: fixed over het hele scherm, zodat hij ook over de
           PRE-ROLLED-regels heen kan drijven (binnen .board lukt dat niet) */}
-      <JointSmokeOverlay active={showIllus} intensity={smokeIntensity} calm={calm} perf={perf} />
+      <JointSmokeOverlay active={showIllus && !treeMode} intensity={smokeIntensity} calm={calm} perf={perf} />
       <div className={`app fx-${layout} ${aspect > 1.05 ? 'orient-land' : 'orient-port'} ${isXmas ? 'theme-xmas' : ''} ${liquidGlass ? 'liquid-glass' : ''}`}>
         {/* liquidGL-lens: alléén op de liggende layouts (poster/bord) — die
             passen volledig op het scherm en scrollen nooit, dus de snapshot
@@ -510,7 +516,7 @@ export default function App() {
             dus daar renderen we de eigen MenuFX-platen. */}
         {menuFx && (!liquidGlass || layout === 'portrait') && <MenuFX glow={fxGlow} calm={calm} perf={perf} />}
         {liquidGlass && layout !== 'portrait' && <LiquidGlass boardKey={`${card.id}-${layout}`} perf={perf} />}
-        <ChristmasFx active={isXmas} calm={calm} weight={profile.xmasWeight ?? 1} />
+        <ChristmasFx active={isXmas} calm={calm} weight={profile.xmasWeight ?? 1} perf={perf} />
         <header className={`hdr ${card.headerLayout === 'centered' ? 'hdr-centered' : ''}`}>
         <NeonLogo xmas={isXmas} onLongPress={() => setSidebarOpen(true)} />
         {card.headerLayout === 'centered' && (
@@ -559,7 +565,9 @@ export default function App() {
              geen cultivar-info, een tv heeft geen bediening */
           onOpenProduct={isDrinks || !showProductInfo ? undefined : openProduct}
         />
-        {showIllus && <IllusImage src={illSrc} intensity={smokeIntensity} calm={calm} />}
+        {showIllus && (treeMode
+          ? <ChristmasTreeIllus calm={calm} />
+          : <IllusImage src={illSrc} intensity={smokeIntensity} calm={calm} />)}
       </main>
 
       {card.headerLayout !== 'centered' && <Footer footer={card.footer !== undefined ? card.footer : cfg.footer} />}

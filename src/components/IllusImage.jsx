@@ -185,6 +185,35 @@ export function JointSmokeOverlay({ active = true, intensity = 1, calm = false, 
     }
     resize()
 
+    // De brandtip en de rook-schaal worden CACHED gemeten. Elke frame een
+    // getBoundingClientRect() + getComputedStyle() doen forceert een synchrone
+    // layout/style-berekening — de duurste CPU-kost van deze laag — terwijl
+    // afbeelding en schaal zelden veranderen. Meten gebeurt nu alleen bij
+    // resize, scroll, zichtbaar worden en af en toe (nieuwe kaart/afbeelding).
+    let originX = TIP_X
+    let originY = TIP_Y
+    let hasIllus = false
+    let scale = 1
+    const measure = () => {
+      const img = document.querySelector('.illus img')
+      hasIllus = false
+      if (img) {
+        const r = img.getBoundingClientRect()
+        if (r.width > 1 && r.height > 1) {
+          const tipX = r.left + TIP_X * r.width
+          const tipY = r.bottom - TIP_Y * r.height
+          originX = tipX / window.innerWidth
+          originY = 1 - tipY / window.innerHeight
+          hasIllus = true
+        }
+      }
+      const cssVar = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue('--joint-smoke') || '1',
+      )
+      scale = Number.isFinite(cssVar) ? cssVar : 1
+    }
+    measure()
+
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || calm
     const start = performance.now()
     const gate = makeFrameGate((target.current.perf || {}).maxFps ?? 45)
@@ -192,28 +221,11 @@ export function JointSmokeOverlay({ active = true, intensity = 1, calm = false, 
 
     const draw = (now) => {
       resize()
-
-      // anker op de gemeten plek van de brandtip
-      const img = document.querySelector('.illus img')
-      let intensityNow = 0
-      if (img) {
-        const r = img.getBoundingClientRect()
-        if (r.width > 1 && r.height > 1) {
-          const tipX = r.left + TIP_X * r.width
-          const tipY = r.bottom - TIP_Y * r.height
-          gl.uniform2f(uOrigin, tipX / window.innerWidth, 1 - tipY / window.innerHeight)
-          intensityNow = 1
-        }
-      }
-
-      const cssVar = parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue('--joint-smoke') || '1',
-      )
-      const scale = Number.isFinite(cssVar) ? cssVar : 1
+      if (hasIllus) gl.uniform2f(uOrigin, originX, originY)
 
       gl.uniform2f(uRes, canvas.width, canvas.height)
       gl.uniform1f(uTime, reduced ? 8 : (now - start) / 1000)
-      gl.uniform1f(uInt, Math.max(0, intensityNow * scale * target.current.intensity))
+      gl.uniform1f(uInt, Math.max(0, (hasIllus ? 1 : 0) * scale * target.current.intensity))
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
 
@@ -237,17 +249,27 @@ export function JointSmokeOverlay({ active = true, intensity = 1, calm = false, 
       if (document.hidden) {
         cancelAnimationFrame(raf)
         raf = 0
-      } else if (!reduced && !raf) {
-        raf = requestAnimationFrame(frame)
+      } else {
+        measure()
+        if (!reduced && !raf) raf = requestAnimationFrame(frame)
       }
     }
+    const onResize = () => {
+      resize()
+      measure()
+      if (reduced) draw(performance.now())
+    }
+    const measurePoll = setInterval(measure, 300)
     document.addEventListener('visibilitychange', onVis)
-    window.addEventListener('resize', resize)
+    window.addEventListener('resize', onResize)
+    document.addEventListener('scroll', measure, true)
 
     return () => {
       cancelAnimationFrame(raf)
+      clearInterval(measurePoll)
       document.removeEventListener('visibilitychange', onVis)
-      window.removeEventListener('resize', resize)
+      window.removeEventListener('resize', onResize)
+      document.removeEventListener('scroll', measure, true)
       canvas.removeEventListener('webglcontextlost', onLost)
       canvas.removeEventListener('webglcontextrestored', onRestored)
       if (!gl.isContextLost()) {

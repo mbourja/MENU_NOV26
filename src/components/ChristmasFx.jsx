@@ -10,6 +10,7 @@
 // lampen zijn: laag = fijne kerstlampjes, hoog = stevige gloeilampen.
 
 import { useEffect, useRef, useState } from 'react'
+import { makeFrameGate } from '../lib/perf.js'
 
 const VERT_SRC = `attribute vec2 a_pos; void main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }`
 
@@ -34,6 +35,24 @@ float hash(vec2 p) {
   return fract(p.x * p.y);
 }
 
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash(i), b = hash(i + vec2(1.0, 0.0));
+  float c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    v += a * vnoise(p);
+    p = p * 2.03 + vec2(1.7, 9.2);
+    a *= 0.52;
+  }
+  return v;
+}
+
 // lampje: kleine kern + bescheiden halo (geen wash-out meer)
 vec3 bulb(vec2 frag, vec2 pos, float r, vec3 col, float phase) {
   float d = length(frag - pos);
@@ -42,6 +61,24 @@ vec3 bulb(vec2 frag, vec2 pos, float r, vec3 col, float phase) {
   float tw = 0.70 + 0.30 * sin(uTime * 1.7 + phase);
   if (uCalm > 0.5) tw = 1.0;
   return col * (core * 1.0 + halo * 0.20) * tw;
+}
+
+// ---- sneeuwvlok: één cel per rooster, zacht heen en weer, eigen tempo ----
+float snowLayer(vec2 uv, float aspect, float scale, float speed, float seed, float size) {
+  vec2 g = vec2(uv.x * aspect, uv.y) * scale;
+  g.y += uTime * speed;                       // vallende sneeuw (y vanaf onder)
+  vec2 id = floor(g);
+  vec2 f = fract(g) - 0.5;
+  float r  = hash(id + seed);
+  float r2 = hash(id + seed + 17.31);
+  vec2 off = vec2(r - 0.5, r2 - 0.5) * 0.72;
+  off.x += sin(uTime * 0.7 + r * 21.0) * 0.10; // zijwaartse drift
+  float d = length(f - off);
+  float core = smoothstep(size, size * 0.15, d);
+  float halo = smoothstep(size * 3.2, size * 0.4, d) * 0.25;
+  float tw = 0.62 + 0.38 * sin(uTime * 2.2 + r * 37.0);
+  if (uCalm > 0.5) tw = 1.0;
+  return (core + halo) * tw * (0.45 + 0.55 * r2);
 }
 
 void main() {
@@ -67,6 +104,13 @@ void main() {
         frag.y > lo.y + 2.0 && frag.y < hi.y - 2.0) continue;
 
     float seed = hash(lo * 0.013);
+
+    // sneeuw op de bovenrand van de kaart (buiten de inhoud, dus de tekst
+    // blijft scherp en leesbaar)
+    float capX = smoothstep(lo.x, lo.x + 6.0, frag.x) *
+                 smoothstep(hi.x, hi.x - 6.0, frag.x);
+    float cap = smoothstep(3.0, 0.0, abs(frag.y - hi.y - 1.0)) * capX;
+    acc += vec3(0.90, 0.97, 1.0) * cap * 0.30;
 
     // lampgrootte schaalt met de KORTE zijde, zodat een lage sectie
     // (EDIBLES) niet met reuzenlampen komt te zitten
@@ -133,6 +177,26 @@ void main() {
     }
   }
 
+  // ---------- sneeuw: drie lagen met diepte ----------
+  vec2 uv = frag / uRes;
+  float aspect = uRes.x / uRes.y;
+  float s1 = snowLayer(uv, aspect, 11.0, 0.055, 3.7, 0.085);
+  float s2 = snowLayer(uv, aspect, 19.0, 0.095, 11.2, 0.060);
+  float s3 = snowLayer(uv, aspect, 31.0, 0.150, 27.9, 0.042);
+  acc += vec3(0.90, 0.97, 1.0) * (s1 * 0.42 + s2 * 0.62 + s3 * 0.82) * 0.55;
+
+  // ---------- ijs op de schermranden (alleen daar rekenen) ----------
+  float edge = min(min(uv.x, 1.0 - uv.x) * aspect, min(uv.y, 1.0 - uv.y));
+  if (edge < 0.20) {
+    vec2 fp = vec2(uv.x * aspect, uv.y);
+    float n = fbm(fp * 9.0 + vec2(uTime * 0.01, 0.0));
+    float crystal = smoothstep(0.52, 0.88, fbm(fp * 26.0 + n * 2.0));
+    float frost = smoothstep(0.18, 0.0, edge + (n - 0.5) * 0.06);
+    // zachte ijskristallen — geen harde hash-blokjes, zodat het ijs niet
+    // als vierkante pixels op de kaart heen leest
+    acc += vec3(0.58, 0.82, 1.0) * frost * (0.10 + crystal * 0.16);
+  }
+
   float a = clamp(max(acc.r, max(acc.g, acc.b)), 0.0, 1.0);
   vec3 col = acc / max(a, 1e-4);
   gl_FragColor = vec4(col, a * 0.95);
@@ -169,12 +233,12 @@ function makeContext(canvas) {
 
 const MAX = 12
 
-export default function ChristmasFx({ active = false, calm = false, weight = 1 }) {
+export default function ChristmasFx({ active = false, calm = false, weight = 1, perf }) {
   const canvasRef = useRef(null)
   const [epoch, setEpoch] = useState(0)
   const retried = useRef(0)
-  const target = useRef({ calm, weight })
-  target.current = { calm, weight }
+  const target = useRef({ calm, weight, perf })
+  target.current = { calm, weight, perf }
 
   useEffect(() => {
     if (!active) return undefined
@@ -247,6 +311,7 @@ export default function ChristmasFx({ active = false, calm = false, weight = 1 }
 
     const start = performance.now()
     let raf = 0
+    const gate = makeFrameGate((target.current.perf || {}).maxFps ?? 45)
     const draw = (now) => {
       gl.uniform2f(uRes, canvas.width, canvas.height)
       gl.uniform1f(uTime, (now - start) / 1000)
@@ -257,7 +322,7 @@ export default function ChristmasFx({ active = false, calm = false, weight = 1 }
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
     const frame = (now) => {
-      draw(now)
+      if (gate(now)) draw(now)
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
@@ -269,16 +334,27 @@ export default function ChristmasFx({ active = false, calm = false, weight = 1 }
       raf = 0
     }
     const onRestored = () => setEpoch((e) => e + 1)
+    // achtergrondtab: geen frames tekenen (een verborgen kerstlaag kost niets)
+    const onVis = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      } else if (!raf) {
+        raf = requestAnimationFrame(frame)
+      }
+    }
     canvas.addEventListener('webglcontextlost', onLost)
     canvas.addEventListener('webglcontextrestored', onRestored)
     window.addEventListener('resize', resize)
     document.addEventListener('scroll', collect, true)
+    document.addEventListener('visibilitychange', onVis)
 
     return () => {
       cancelAnimationFrame(raf)
       clearInterval(poll)
       window.removeEventListener('resize', resize)
       document.removeEventListener('scroll', collect, true)
+      document.removeEventListener('visibilitychange', onVis)
       canvas.removeEventListener('webglcontextlost', onLost)
       canvas.removeEventListener('webglcontextrestored', onRestored)
       if (!gl.isContextLost()) {

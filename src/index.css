@@ -980,6 +980,103 @@ html[data-hue='on'] .ftr {
     drop-shadow(0 0 22px rgba(120, 255, 70, 0.18));
 }
 
+/* ---------- geanimeerde kerstboom (vervangt de joint in kerstthema) ---------- */
+
+/* zelfde schermrand-verankering als .illus, maar de boom mag iets groter
+   en zijn onderkant hoeft niet weg te vallen in een masker */
+.illus.xmas-tree .iwrap {
+  width: min(calc(60% * var(--illus-scale, 0.9)), calc(var(--u) * 20 * var(--illus-scale, 0.9)));
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 94%, rgba(0, 0, 0, 0.5) 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 94%, rgba(0, 0, 0, 0.5) 100%);
+}
+.xmas-tree-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 0 24px rgba(90, 255, 140, 0.30));
+}
+.xmas-tree-star-glow { opacity: 0.75; mix-blend-mode: screen; }
+.xmas-tree-trunk { fill: #6b3f1d; stroke: #2a1607; stroke-width: 2; }
+.xmas-tree-ground { fill: rgba(225, 245, 255, 0.22); filter: blur(5px); }
+
+/* de drie lagen tekenen zichzelf (pathLength="1" → dasharray 1) */
+.tree-tier {
+  fill: url(#xmasTreeGrad);
+  stroke: none;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: xmasTreeDraw 1.9s ease-out forwards;
+}
+.tree-tier.t2 { animation-delay: 0.45s; }
+.tree-tier.t3 { animation-delay: 0.90s; }
+.tree-edge {
+  fill: none;
+  stroke: rgba(255, 235, 160, 0.95);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: xmasTreeDraw 1.9s ease-out forwards;
+}
+.tree-edge.e1 { animation-delay: 1.5s; }
+.tree-edge.e2 { animation-delay: 1.8s; }
+.tree-edge.e3 { animation-delay: 2.1s; }
+@keyframes xmasTreeDraw { to { stroke-dashoffset: 0; } }
+
+.xmas-tree-star {
+  fill: #fff3b0;
+  stroke: #ffd45e;
+  stroke-width: 1.2;
+  opacity: 0;
+  filter: drop-shadow(0 0 10px rgba(255, 232, 140, 0.9));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    xmasTreeStarPop 0.9s cubic-bezier(0.2, 1.5, 0.4, 1) 1.5s forwards,
+    xmasTreeStarGlow 2.6s ease-in-out 2.4s infinite;
+}
+@keyframes xmasTreeStarPop {
+  from { transform: scale(0) rotate(-100deg); opacity: 0; }
+  to   { transform: scale(1) rotate(0); opacity: 1; }
+}
+@keyframes xmasTreeStarGlow {
+  0%, 100% { opacity: 1; filter: drop-shadow(0 0 7px rgba(255, 232, 140, 0.65)); }
+  50%      { opacity: 0.7; filter: drop-shadow(0 0 18px rgba(255, 240, 170, 1)); }
+}
+
+.xmas-tree-orn {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  fill: #ff5555;
+  animation:
+    xmasTreeOrnIn 0.45s ease-out backwards,
+    xmasTreeOrnTwinkle 2.3s ease-in-out infinite alternate;
+}
+.xmas-tree-orn.o1 { fill: #ffd85e; }
+.xmas-tree-orn.o2 { fill: #9ee8ff; }
+.xmas-tree-orn.o3 { fill: #ffffff; }
+@keyframes xmasTreeOrnIn { from { transform: scale(0); opacity: 0; } }
+@keyframes xmasTreeOrnTwinkle { from { opacity: 0.55; } to { opacity: 1; } }
+
+.xmas-tree-particle { fill: #ffffff; opacity: 0.85; }
+.xmas-tree-particle.p1 { fill: #bff0ff; }
+.xmas-tree-particle.p2 { fill: #ffe58a; }
+.xmas-tree-particle.p3 { fill: #ffb8d0; }
+.xmas-tree-halo { opacity: 0.5; mix-blend-mode: screen; animation: xmasTreeHalo 5s ease-in-out infinite alternate; }
+@keyframes xmasTreeHalo { from { opacity: 0.28; } to { opacity: 0.6; } }
+
+/* rustige modus: animaties helemaal uit, eindtoestand direct tonen */
+.xmas-tree-svg.calm .tree-tier,
+.xmas-tree-svg.calm .tree-edge {
+  animation: none !important;
+  stroke-dashoffset: 0;
+}
+.xmas-tree-svg.calm .xmas-tree-star { animation: none !important; opacity: 1; }
+.xmas-tree-svg.calm .xmas-tree-orn { animation: none !important; opacity: 0.9; }
+.xmas-tree-svg.calm .xmas-tree-halo { animation: none !important; }
+
 /* ---------- rook uit de joint (WebGL, losse overlay) ---------- */
 
 /* De rook hangt NIET in het board: .board maakt door de card-fade-animatie

@@ -6,6 +6,7 @@
 // dus geen textures of three.js nodig.
 
 import { useEffect, useRef, useState } from 'react'
+import { makeFrameGate } from '../lib/perf.js'
 
 const VERT_SRC = `attribute vec2 a_pos; void main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }`
 
@@ -130,12 +131,13 @@ export default function Clouds({
   density = 1,
   tint = '#8fe07a',
   calm = false,
+  perf,
 }) {
   const canvasRef = useRef(null)
   const [epoch, setEpoch] = useState(0)
   const retried = useRef(0)
-  const target = useRef({ speed, density, tint, calm, mode })
-  target.current = { speed, density, tint, calm, mode }
+  const target = useRef({ speed, density, tint, calm, mode, perf })
+  target.current = { speed, density, tint, calm, mode, perf }
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -199,6 +201,9 @@ export default function Clouds({
     let curSpeed = target.current.speed
     let curDensity = target.current.density
     let raf = 0
+    // wolken zijn een zachte sfeerlaag: het frame-budget van de preset
+    // scheelt GPU-tijd zonder dat de langzame beweging zichtbaar verandert
+    const gate = makeFrameGate((target.current.perf || {}).maxFps ?? 45)
 
     const draw = (now) => {
       curSpeed += (target.current.speed - curSpeed) * 0.05
@@ -214,7 +219,7 @@ export default function Clouds({
     }
 
     const frame = (now) => {
-      draw(now)
+      if (gate(now)) draw(now)
       raf = requestAnimationFrame(frame)
     }
     if (reduced) draw(start)

@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react'
-import liquidGL from 'liquid-gl'
+// liquidGL is een zware lib (±100 kB minified) en wordt alleen gebruikt op de
+// liggende layouts met echt glas. Dynamisch importeren houdt hem uit de
+// initiële bundle: op een telefoon (portret) of met glas uit wordt hij nooit
+// gedownload. De lens zelf startte al asynchroon, dus visueel verandert niets.
 
 // ============================================================
 // Externe liquidGL-lens (naughtyduk/liquidGL — MIT) over de
@@ -37,6 +40,8 @@ export default function LiquidGlass({ boardKey, perf }) {
       }
       if (cancelled || !document.querySelector('.board .sec')) return
       try {
+        const { default: liquidGL } = await import('liquid-gl')
+        if (cancelled) return
         const lens = liquidGL({
           // elk menu-paneel wordt een lens; ze delen één canvas
           // (poster wrakt ze in .bcol-kolommen → gewone afstammeling)

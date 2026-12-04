@@ -82,22 +82,40 @@ function menuApi() {
   }
 }
 
-export default defineConfig({
-  plugins: [react(), viteSingleFile(), menuApi()],
-  // Ingebouwde fallback = exact de inhoud van menu.json op bouwmoment,
-  // zodat de offline single-file nooit kan verouderen t.o.v. public/menu.json.
-  define: {
-    __MENU_FALLBACK__: JSON.stringify(readMenu() || '{}'),
-  },
-  // relative base zodat de build overal draait (submap, USB stickje, etc.)
-  base: './',
-  server: { host: true },
-  preview: { host: true },
-  build: {
-    // alles (JS, CSS, fonts, logo) wordt in één index.html geïnlineerd:
-    // dubbelklikbaar en volledig offline zonder server
-    assetsInlineLimit: 100000000,
-    chunkSizeWarningLimit: 100000000,
-    cssCodeSplit: false,
-  },
+// Twee bouwmodes, zelfde styling en functionaliteit:
+//   --mode offline  → alles in één index.html (USB-stick, file://, offline)
+//   --mode web      → aparte, gehashte assets (Vercel / elke statische host)
+// De web-build laadt sneller: grote afbeeldingen en fonts worden niet als
+// base64 in het HTML-document geplakt, blijven apart browser-cachebaar en
+// kunnen parallel met de JS/CSS binnenkomen.
+export default defineConfig(({ mode, command }) => {
+  const isOffline = mode === 'offline' && command === 'build'
+
+  return {
+    plugins: [react(), ...(isOffline ? [viteSingleFile()] : []), menuApi()],
+    // Ingebouwde fallback = exact de inhoud van menu.json op bouwmoment,
+    // zodat de offline single-file nooit kan verouderen t.o.v. public/menu.json.
+    define: {
+      __MENU_FALLBACK__: JSON.stringify(readMenu() || '{}'),
+    },
+    // relative base zodat de build overal draait (submap, USB stickje, etc.)
+    base: './',
+    server: { host: true },
+    preview: { host: true },
+    build: isOffline
+      ? {
+          // alles (JS, CSS, fonts, logo) wordt in één index.html geïnlineerd:
+          // dubbelklikbaar en volledig offline zonder server
+          assetsInlineLimit: 100000000,
+          chunkSizeWarningLimit: 100000000,
+          cssCodeSplit: false,
+        }
+      : {
+          target: 'es2020',
+          cssCodeSplit: true,
+          // JS/CSS worden aparte bestanden met hash in de naam; die mogen
+          // lang gecachet worden (zie vercel.json).
+          chunkSizeWarningLimit: 1500,
+        },
+  }
 })
