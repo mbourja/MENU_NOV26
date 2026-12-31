@@ -2,7 +2,7 @@
 
 Digitale menukaart + drankenkaart voor iPad, tv en telefoen. Alles komt uit één bestand.
 
-## Welk bestand moet ik aanpassen?
+## Welk bestand moet ik aanpassen
 
 | Wat wil je wijzigen? | Bestand |
 |---|---|
