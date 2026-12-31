@@ -121,19 +121,23 @@ Standaard staan `tv` en `ipad` op `perfMode: "light"` — dat is al de zuinigste
   vervangen door de goedkopere glas-platen. Vrijwel hetzelfde uiterlijk.
 - `bgSpeed` omlaag (bijv. `1` i.p.v. `4`) — verandert alleen de snelheid van de rook,
   niet de kwaliteit.
-- `menuFx: false`, `showIllustration: false`, `calm: true` — steeds minder lagen.
+- `menuFx` (nu standaard uit), `showIllustration: false`, `calm: true` — steeds minder lagen.
 - `clouds: "off"` (al de standaard) houdt de wolkenlaag uit.
 
 De JS/CSS zijn al geminified; de tijd gaat niet naar download maar naar de
 WebGL-shaders en compositing. Daarom helpen bovenstaande instellingen, niet
 "nog kleiner minifyen".
 
-## Kerst
+## Seizoenen
 
-Van **1 december t/m 1 januari** is het kerstthema automatisch actief — ook als
-`theme` op `dark` staat. Daarbuiten geldt `theme` uit `menu.json` (`kerst` kan dus
-ook bewust het hele jaar aan). In kerstmodus: sneeuw, ijs, slingers, lampjes en een
-geanimeerde kerstboom in plaats van de hand-joint.
+- **1 t/m 30 december — kerst:** sneeuw, ijs, slingers, lampjes en een geanimeerde
+  kerstboom in plaats van de hand-joint.
+- **31 december t/m 2 januari — Happy New Year:** alle kerstversiering is weg; er
+  staat een gouden *Happy New Year*-banner en op de achtergrond schiet vuurwerk
+  (via [`fireworks-js`](https://fireworks.js.org/)).
+- **Daarbuiten:** `theme` uit `menu.json` (`dark`, `kerst` of `newyear`).
+
+Een kiosk die doorloopt schakelt elke minuut opnieuw, dus ook om middernacht.
 
 ## Deployen naar Vercel
 
@@ -157,6 +161,6 @@ de ingebouwde menudata komt uit `public/menu.json` ten tijde van de build. Via
 public/menu.json   ← ⭐ het enige bestand dat je normaal aanpast
 public/logo.webp   ← logo
 public/config.xml  ← oude backup-config (alleen zonder menu.json)
-src/               ← code (meestal niet aanpassen)
+src/               ← code (o.a. ChristmasTree.jsx, Fireworks.jsx)
 vercel.json        ← Vercel-instellingen
 ```

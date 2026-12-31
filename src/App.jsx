@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { loadConfig, initialDevice, resolveLayout, isXmasSeason } from './config.js'
+import { loadConfig, initialDevice, resolveLayout, currentSeason } from './config.js'
 import Background from './components/Background.jsx'
 import Clouds from './components/Clouds.jsx'
 import ChristmasFx from './components/ChristmasFx.jsx'
@@ -14,6 +14,7 @@ import { productInfo } from './data/strains.js'
 import { perfPreset } from './lib/perf.js'
 import IllusImage, { JointSmokeOverlay } from './components/IllusImage.jsx'
 import ChristmasTreeIllus from './components/ChristmasTree.jsx'
+import NewYearFireworks from './components/Fireworks.jsx'
 import handJoint from './assets/hand-joint.png'
 import qrReview from './assets/qr-review.jpg'
 
@@ -46,9 +47,9 @@ export default function App() {
   })
   // product-lightbox: { info, item, sectionName, unit, weights } of null
   const [product, setProduct] = useState(null)
-  // kerstperiode: elke minuut opnieuw beoordelen zodat een kiosk die doorloopt
-  // over middernacht (1 januari → 2 januari) vanzelf omschakelt
-  const [xmasSeason, setXmasSeason] = useState(isXmasSeason)
+  // seizoen: elke minuut opnieuw beoordelen zodat een kiosk die doorloopt
+  // over middernacht (30 dec → 31 dec, 2 jan → 3 jan) vanzelf omschakelt
+  const [season, setSeason] = useState(currentSeason)
   const [rotKey, setRotKey] = useState(0)
   const [aspect, setAspect] = useState(() => window.innerWidth / Math.max(1, window.innerHeight))
   // past de kaartinhoud in de beschikbare hoogte (zie het effect hieronder)
@@ -232,9 +233,9 @@ export default function App() {
     return () => import.meta.hot?.off?.('menu-saved', cb)
   }, [])
 
-  // ---------- kerstperiode volgen (kiosk) ----------
+  // ---------- seizoen volgen (kiosk) ----------
   useEffect(() => {
-    const id = setInterval(() => setXmasSeason(isXmasSeason()), 60_000)
+    const id = setInterval(() => setSeason(currentSeason()), 60_000)
     return () => clearInterval(id)
   }, [])
 
@@ -336,8 +337,10 @@ export default function App() {
   const fxGlow = profile.fxGlow ?? 1
   const smokeIntensity = profile.smokeIntensity ?? 1
   const cloudsMode = profile.clouds || 'off'
-  // 1 dec t/m 1 januari altijd kerst; daarbuiten volgt theme uit menu.json
-  const isXmas = xmasSeason || profile.theme === 'kerst'
+  // 1 t/m 30 dec = kerst; 31 dec t/m 2 jan = Happy New Year (geen kerst)
+  const isNewYear = season === 'newyear' || profile.theme === 'newyear'
+  const isXmas = season === 'kerst' || (profile.theme === 'kerst' && !isNewYear)
+  const nyYear = new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0)
   // In kerstthema staat de geanimeerde boom op de plek van de meegeleverde
   // hand-joint (alleen op de weed-kaart). Een eigen illustratie blijft
   // gerespecteerd — die vervangen we niet.
@@ -347,6 +350,7 @@ export default function App() {
   return (
     <>
       <Background mode={bgMode} speed={profile.bgSpeed ?? 1} gain={profile.bgGain ?? 1} perf={perf} />
+      {isNewYear && <NewYearFireworks perf={perf} calm={calm} />}
       {cloudsMode !== 'off' && (
         <Clouds
           mode={cloudsMode}
@@ -387,6 +391,9 @@ export default function App() {
           <span className="qr-label">{cfg.illustrations?.qrText || 'SHARE YOUR EXPERIENCE'}</span>
         </div>
         {card.headerLayout !== 'centered' && card.legend && cfg.legend && <Legend legend={cfg.legend} />}
+        {isNewYear && (
+          <div className="ny-banner" aria-hidden="true">HAPPY NEW YEAR <span>{nyYear}</span></div>
+        )}
       </header>
 
       <main

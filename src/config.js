@@ -94,8 +94,8 @@ export function normalizeMenu(raw) {
       cloudSpeed: num(p.cloudSpeed, 1),
       cloudDensity: num(p.cloudDensity, 1),
       cloudTint: String(p.cloudTint || '#8fe07a'),
-      // thema: 'dark' | 'kerst' (slingers + lampjes)
-      theme: p.theme === 'kerst' ? 'kerst' : 'dark',
+      // thema: 'dark' | 'kerst' | 'newyear'
+      theme: ['kerst', 'newyear'].includes(p.theme) ? p.theme : 'dark',
       // gewicht van de kerstversiering (dikte slinger + grootte lampen)
       xmasWeight: num(p.xmasWeight, 1),
       // kleur-aanpasser op het hele menu
@@ -308,11 +308,14 @@ export function resolveLayout(layout, aspect) {
   return aspect > 1.05 ? 'poster' : 'portrait'
 }
 
-// ---------- kerstperiode ----------
-// Van 1 december t/m 1 januari is het kerstthema automatisch actief, ook als
-// menu.json op "dark" staat. Buiten die periode bepaalt theme in menu.json het
-// thema (een expliciete "kerst" blijft dus ook in juli werken).
-export function isXmasSeason(date = new Date()) {
+// ---------- seizoensperiodes ----------
+// 1 t/m 30 december: kerst (slingers, sneeuw, ijs, kerstboom)
+// 31 december t/m 2 januari: Happy New Year (vuurwerk, geen kerstversiering)
+// Daarbuiten bepaalt theme in menu.json het thema.
+export function currentSeason(date = new Date()) {
   const m = date.getMonth() + 1 // 1..12
-  return m === 12 || (m === 1 && date.getDate() === 1)
+  const d = date.getDate()
+  if (m === 12 && d <= 30) return 'kerst'
+  if ((m === 12 && d === 31) || (m === 1 && d <= 2)) return 'newyear'
+  return 'none'
 }
